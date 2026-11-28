@@ -40,12 +40,13 @@
    "हिमालय की बंद गुफा के गर्भगृह में नीली ज्वाला का रहस्य और 1000 साल पुराने शाप का अंत।",
    "एक सुनसान पुरातात्विक संग्रहालय के रात के 3 नियम और घंटी का खौफनाक रहस्य",
    "हिमालय की सोमेश्वर गुफा के सबसे गुप्त गर्भगृह में राघव का तीसरा और सबसे जानलेवा सामना",
-   "एक सुनसान गाँव की हवेली जहाँ हर रात एक पहरेदार गायब हो जाता है"
+   "एक सुनसान गाँव की हवेली जहाँ हर रात एक पहरेदार गायब हो जाता है",
+   "हवेली के तहखाने में छिपा 100 साल पुराना जानलेवा राज़ और गायब हुए पहरेदारों का खौफनाक सच"
   ],
   "series": {
-   "name": "सुनसान हवेली का खौफनाक साया | रात के किस",
-   "part": 1,
-   "so_far": "एक सुनसान गाँव की हवेली जहाँ हर रात एक पहरेदार गायब हो जाता है",
+   "name": "सुनसान हवेली का खौफनाक साया",
+   "part": 2,
+   "so_far": "रघु ने गाँव की सुनसान हवेली में नाइट गार्ड की नौकरी ली थी। ठाकुर ने उसे रात की पहरेदारी के तीन सख्त नियम बताए थे। आधी रात को 2:45 बजे रघु को पूर्वी कमरे से किसी के चीखने की आवाजें आईं। नियम तोड़कर जब उसने झांका, तो उसे गायब हो चुके पुराने पहरेदार की खून से सनी डायरी मिली।",
    "characters": {
     "रघु": "45-year-old man, weathered face with sharp eyes and a thick grey mustache, short messy grey-black hair, dark navy blue security uniform with brass buttons and black shoes",
     "ठाकुर": "60-year-old man, stern wrinkled face with deep set dark eyes, slicked back white hair, traditional white kurta pajama with a black Nehru jacket"
@@ -53,9 +54,9 @@
    "bank": null
   },
   "last_long": {
-   "job": "raat_long_20261128_0828",
-   "title": "सुनसान हवेली का खौफनाक साया | रात के किस्से",
-   "story": "एक सुनसान गाँव की हवेली जहाँ हर रात एक पहरेदार गायब हो जाता है",
+   "job": "raat_long_20261128_1942",
+   "title": "हवेली का 100 साल पुराना खौफनाक सच | रात के किस्से",
+   "story": "रघु ने गाँव की सुनसान हवेली में नाइट गार्ड की नौकरी ली थी। ठाकुर ने उसे रात की पहरेदारी के तीन सख्त नियम बताए थे। आधी रात को 2:45 बजे रघु को पूर्वी कमरे से किसी के चीखने की आवाजें आईं। नियम तोड़कर जब उसने झांका, तो उसे गायब हो चुके पुराने पहरेदार की खून से सनी डायरी मिली।",
    "characters": {
     "रघु": "45-year-old man, weathered face with sharp eyes and a thick grey mustache, short messy grey-black hair, dark navy blue security uniform with brass buttons and black shoes",
     "ठाकुर": "60-year-old man, stern wrinkled face with deep set dark eyes, slicked back white hair, traditional white kurta pajama with a black Nehru jacket"
@@ -169,18 +170,16 @@
    "mode": "long",
    "asset": "raat_long_20261128_0828.tar",
    "title": "सुनसान हवेली का खौफनाक साया | रात के किस्से"
+  },
+  {
+   "job": "raat_long_20261128_1942",
+   "ch": "raat",
+   "mode": "long",
+   "asset": "raat_long_20261128_1942.tar",
+   "title": "हवेली का 100 साल पुराना खौफनाक सच | रात के किस्से"
   }
  ],
- "_draft": {
-  "job": "raat_long_20261128_1942",
-  "ch": "raat",
-  "mode": "long",
-  "asset": "draft_raat_long_20261128_1942.tar",
-  "stage": "imgwait: shot 68.3 waiting for a real picture",
-  "tries": 0,
-  "fest": null,
-  "engine": "edge"
- },
+ "_draft": null,
  "_library": [
   {
    "asset": "lib_raat_long_20261101_0811.mp4",
@@ -455,10 +454,17 @@
    "title": "सुनसान हवेली का खौफनाक साया | रात के किस्से",
    "dur": 234,
    "used": false
+  },
+  {
+   "asset": "lib_raat_long_20261128_1942.mp4",
+   "ch": "raat",
+   "title": "हवेली का 100 साल पुराना खौफनाक सच | रात के किस्से",
+   "dur": 602,
+   "used": false
   }
  ],
  "_minutes": {
-  "2026-11": 5271
+  "2026-11": 5280
  },
  "_bank": {
   "kahani_s_patang01": "2026-11-02",
