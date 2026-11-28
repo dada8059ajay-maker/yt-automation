@@ -183,7 +183,7 @@
   "ch": "raat",
   "mode": "long",
   "asset": "draft_raat_long_20261128_1942.tar",
-  "stage": "imgwait: image servers out of free credit at 34/69",
+  "stage": "imgwait: image servers out of free credit at 41/69",
   "tries": 0,
   "fest": null,
   "engine": "edge"
@@ -465,7 +465,7 @@
   }
  ],
  "_minutes": {
-  "2026-11": 5114
+  "2026-11": 5123
  },
  "_bank": {
   "kahani_s_patang01": "2026-11-02",
