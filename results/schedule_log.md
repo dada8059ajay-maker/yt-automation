@@ -80,3 +80,4 @@
 - कहानी पतंग | short | परछाई ने चुरा ली आवाज! रहस्यमयी जंग | कहानी पतंग | Thu 03 Dec 2026 06:30 PM IST | https://studio.youtube.com/video/g7AHCE6bPhU/edit
 - कहानी पतंग | short | जमीन के नीचे छिपी अजीब घंटी! 🔔 | कहानी पतंग | Fri 04 Dec 2026 06:30 PM IST | https://studio.youtube.com/video/fpth3tf77og/edit
 - कहानी पतंग | short | परछाई का जादुई राज़ और सोने का मोर! | कहानी पतंग | Sat 05 Dec 2026 06:30 PM IST | https://studio.youtube.com/video/_ocQgyasUs8/edit
+- रात के किस्से | short | समुद्री लाइटहाउस के 3 खौफनाक नियम | रात के किस्से | Tue 01 Dec 2026 09:30 PM IST | https://studio.youtube.com/video/yQkHXtKfGy8/edit
