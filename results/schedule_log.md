@@ -82,3 +82,4 @@
 - कहानी पतंग | short | परछाई का जादुई राज़ और सोने का मोर! | कहानी पतंग | Sat 05 Dec 2026 06:30 PM IST | https://studio.youtube.com/video/_ocQgyasUs8/edit
 - रात के किस्से | short | समुद्री लाइटहाउस के 3 खौफनाक नियम | रात के किस्से | Tue 01 Dec 2026 09:30 PM IST | https://studio.youtube.com/video/yQkHXtKfGy8/edit
 - रात के किस्से | long | तीसरा नियम: आँखें बंद मत करना! सोमेश्वर गुफा | रात के किस्से | Sun 29 Nov 2026 09:00 PM IST | https://studio.youtube.com/video/QIDB96aQsXA/edit
+- रात के किस्से | short | संग्रहालय की 3 खौफनाक शर्तें! अंधेरे की घंटी | रात के किस्से | Wed 02 Dec 2026 09:30 PM IST | https://studio.youtube.com/video/ayewnC8nBUA/edit
