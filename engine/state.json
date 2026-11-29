@@ -69,7 +69,7 @@
  },
  "kahani": {
   "short": "2026-12-05T13:00:00Z",
-  "long": "2026-12-02T12:30:00Z",
+  "long": "2026-12-03T12:30:00Z",
   "history": [
    "शेर और चतुर खरगोश",
    "एक नटखट गिलहरी और उसके दोस्त की जादुई अखरोट को ढूँढने की सीख भरी यात्रा।",
@@ -118,24 +118,24 @@
    "नन्हे चिंटू की अपनी ही परछाई से हुई रहस्यमयी जंग और बुद्धिमानी की जीत",
    "नन्हे गोलू द्वारा खेत में मिली जादुई पीतल की घंटी और उसके अनूठे रहस्य की कहानी।",
    "नन्हे तिल्लू की बोलती परछाई और प्राचीन राजमहल में छुपे सोने के मोर का जादुई सच।",
-   "एक जादुई जामुन का पेड़ जो दूसरों की मदद करने पर मीठे फल देता था"
+   "एक जादुई जामुन का पेड़ जो दूसरों की मदद करने पर मीठे फल देता था",
+   "हवा रुकने पर नन्हे कबीर द्वारा जादुई फिरकी को दयालुता से चलाने की सीख भरी खोज"
   ],
   "last_long": {
-   "job": "kahani_long_20261124_2028",
-   "title": "जादुई जामुन का अनोखा सच! | Jadui Jamun Story | कहानी पतंग",
-   "story": "एक जादुई जामुन का पेड़ जो दूसरों की मदद करने पर मीठे फल देता था",
+   "job": "kahani_long_20261129_0518",
+   "title": "जब अचानक घाटी की हवा रुक गई! जादुई फिरकी | कहानी पतंग",
+   "story": "हवा रुकने पर नन्हे कबीर द्वारा जादुई फिरकी को दयालुता से चलाने की सीख भरी खोज",
    "characters": {
-    "Chiku": "young, round cheerful face with big curious black eyes, short brown fur with a playful tuft on top, a small red leaf vest tied with a vine",
-    "Bholu": "young, chubby round face with a mischievous smile, thick golden-brown fur with floppy ears, a green leaf cap on his head"
+    "कबीर": "7-year-old Indian boy, round cheerful face, big expressive bright brown eyes, short messy black hair, slim energetic build, wearing a bright mustard-yellow cotton kurta, olive green shorts, and small brown canvas shoes.",
+    "मीकू": "A chubby Indian palm squirrel with three distinct white stripes along its brown bushy back, lively dark beady eyes, fluffy tail, wearing a tiny red thread necklace with a miniature wooden bead."
    },
-   "vid": "jJ144N1iYwA",
+   "vid": "iaSph_z4NIQ",
    "short_done": false,
    "trailer": null,
    "fest_at": null
   }
  },
  "_uploads": [
-  "2026-11-04T05:49:35Z",
   "2026-11-04T08:54:58Z",
   "2026-11-04T09:19:47Z",
   "2026-11-04T10:10:33Z",
@@ -154,19 +154,11 @@
   "2026-11-28T20:02:47Z",
   "2026-11-29T15:52:57Z",
   "2026-11-29T16:56:26Z",
-  "2026-11-29T17:47:07Z"
+  "2026-11-29T17:47:07Z",
+  "2026-11-29T20:51:44Z"
  ],
  "_queue": [],
- "_draft": {
-  "job": "kahani_long_20261129_0518",
-  "ch": "kahani",
-  "mode": "long",
-  "asset": "draft_kahani_long_20261129_0518.tar",
-  "stage": "imgwait: shot 64.2 waiting for a real picture",
-  "tries": 0,
-  "fest": null,
-  "engine": "edge"
- },
+ "_draft": null,
  "_library": [
   {
    "asset": "lib_raat_long_20261101_0811.mp4",
@@ -448,10 +440,17 @@
    "title": "हवेली का 100 साल पुराना खौफनाक सच | रात के किस्से",
    "dur": 602,
    "used": false
+  },
+  {
+   "asset": "lib_kahani_long_20261129_0518.mp4",
+   "ch": "kahani",
+   "title": "जब अचानक घाटी की हवा रुक गई! जादुई फिरकी | कहानी पतंग",
+   "dur": 511,
+   "used": false
   }
  ],
  "_minutes": {
-  "2026-11": 5582
+  "2026-11": 5594
  },
  "_bank": {
   "kahani_s_patang01": "2026-11-02",
