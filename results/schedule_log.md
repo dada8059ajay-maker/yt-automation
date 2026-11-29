@@ -84,3 +84,4 @@
 - रात के किस्से | long | तीसरा नियम: आँखें बंद मत करना! सोमेश्वर गुफा | रात के किस्से | Sun 29 Nov 2026 09:00 PM IST | https://studio.youtube.com/video/QIDB96aQsXA/edit
 - रात के किस्से | short | संग्रहालय की 3 खौफनाक शर्तें! अंधेरे की घंटी | रात के किस्से | Wed 02 Dec 2026 09:30 PM IST | https://studio.youtube.com/video/ayewnC8nBUA/edit
 - रात के किस्से | short | तीसरा नियम आँखें बंद मत करना! | रात के किस्से | Thu 03 Dec 2026 09:30 PM IST | https://studio.youtube.com/video/8e5AFAOAwgg/edit
+- कहानी पतंग | long | जादुई जामुन का अनोखा सच! | Jadui Jamun Story | कहानी पतंग | Wed 02 Dec 2026 06:00 PM IST | https://studio.youtube.com/video/jJ144N1iYwA/edit
