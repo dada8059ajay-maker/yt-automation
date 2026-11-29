@@ -26,6 +26,7 @@ jobs:
           python-version: "3.12"
       - run: pip install google-api-python-client
       - name: Reassemble video packets
+        if: inputs.video == 'hssc_engine/out/haryana-marathon-02-full-v03-maya.mp4'
         run: |
           cat hssc_engine/out/haryana-marathon-02-full-v03-maya.mp4.part* > hssc_engine/out/haryana-marathon-02-full-v03-maya.mp4
           ls -la hssc_engine/out/
@@ -35,8 +36,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_HSSC: ${{ secrets.YT_REFRESH_HSSC }}
-        run: >
-          python3 hssc_engine/yt_uploader.py
-          --video "${{ inputs.video }}"
-          --meta "${{ inputs.meta }}"
-          --refresh-env YT_REFRESH_HSSC
+        run: |
+          python3 hssc_engine/yt_uploader.py \
+            --video "${{ inputs.video }}" \
+            --meta "${{ inputs.meta }}"
