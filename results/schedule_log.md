@@ -86,3 +86,4 @@
 - रात के किस्से | short | तीसरा नियम आँखें बंद मत करना! | रात के किस्से | Thu 03 Dec 2026 09:30 PM IST | https://studio.youtube.com/video/8e5AFAOAwgg/edit
 - कहानी पतंग | long | जादुई जामुन का अनोखा सच! | Jadui Jamun Story | कहानी पतंग | Wed 02 Dec 2026 06:00 PM IST | https://studio.youtube.com/video/jJ144N1iYwA/edit
 - रात के किस्से | long | सुनसान हवेली का खौफनाक साया | रात के किस्से | Mon 30 Nov 2026 09:00 PM IST | https://studio.youtube.com/video/dwxxc5D5D4w/edit
+- रात के किस्से | long | हवेली का 100 साल पुराना खौफनाक सच | रात के किस्से | Tue 01 Dec 2026 09:00 PM IST | https://studio.youtube.com/video/Yj_wbMW7KEk/edit
