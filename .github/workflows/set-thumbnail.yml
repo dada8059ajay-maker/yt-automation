@@ -1,0 +1,39 @@
+name: Set YouTube Thumbnail
+# Sets a custom thumbnail on an already-uploaded video. Used after the
+# HSSC Engine upload (yt_uploader.py has no thumbnail support).
+# Trigger: manual dispatch. The thumbnail jpg must already be in the repo.
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "YouTube video ID"
+        required: true
+      thumbnail:
+        description: "Path to the thumbnail jpg (in repo)"
+        required: true
+        default: "hssc_engine/out/film4-part05-thumbnail.jpg"
+      refresh_env:
+        description: "Refresh-token secret env name"
+        required: true
+        default: "YT_REFRESH_HSSC"
+permissions:
+  contents: read
+jobs:
+  set-thumbnail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install google-api-python-client
+      - name: Set thumbnail
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_HSSC: ${{ secrets.YT_REFRESH_HSSC }}
+        run: |
+          python3 hssc_engine/set_thumbnail.py \
+            --video-id "${{ inputs.video_id }}" \
+            --thumbnail "${{ inputs.thumbnail }}" \
+            --refresh-env "${{ inputs.refresh_env }}"
