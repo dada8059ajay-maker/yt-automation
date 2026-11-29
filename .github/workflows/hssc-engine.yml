@@ -36,7 +36,8 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_HSSC: ${{ secrets.YT_REFRESH_HSSC }}
-        run: |
-          python3 hssc_engine/yt_uploader.py \
-            --video "${{ inputs.video }}" \
+        run: >
+          python3 hssc_engine/yt_uploader.py
+            --video "${{ inputs.video }}"
             --meta "${{ inputs.meta }}"
+            --refresh-env YT_REFRESH_HSSC
