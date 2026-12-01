@@ -163,7 +163,7 @@
   "ch": "raat",
   "mode": "long",
   "asset": "draft_raat_long_20261130_0233.tar",
-  "stage": "imgwait: shot 11.2 waiting for a real picture",
+  "stage": "imgwait: shot 14.2 waiting for a real picture",
   "tries": 0,
   "fest": null,
   "engine": "edge"
@@ -459,7 +459,8 @@
   }
  ],
  "_minutes": {
-  "2026-11": 5773
+  "2026-11": 5773,
+  "2026-12": 7
  },
  "_bank": {
   "kahani_s_patang01": "2026-11-02",
