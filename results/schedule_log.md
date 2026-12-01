@@ -88,3 +88,4 @@
 - रात के किस्से | long | सुनसान हवेली का खौफनाक साया | रात के किस्से | Mon 30 Nov 2026 09:00 PM IST | https://studio.youtube.com/video/dwxxc5D5D4w/edit
 - रात के किस्से | long | हवेली का 100 साल पुराना खौफनाक सच | रात के किस्से | Tue 01 Dec 2026 09:00 PM IST | https://studio.youtube.com/video/Yj_wbMW7KEk/edit
 - कहानी पतंग | long | जब अचानक घाटी की हवा रुक गई! जादुई फिरकी | कहानी पतंग | Thu 03 Dec 2026 06:00 PM IST | https://studio.youtube.com/video/iaSph_z4NIQ/edit
+- रात के किस्से | gold | हवेली के पीपल में कैद ब्रह्मराक्षस का अधूरा मंत्र | Tue 01 Dec 2026 09:00 PM IST | https://studio.youtube.com/video/TNUYfDUb-sM/edit
