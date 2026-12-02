@@ -31,6 +31,12 @@ jobs:
           cat hssc_engine/out/haryana-marathon-02-full-v03-maya.mp4.part* > hssc_engine/out/haryana-marathon-02-full-v03-maya.mp4
           ls -la hssc_engine/out/
           [ $(stat -c%s hssc_engine/out/haryana-marathon-02-full-v03-maya.mp4) -eq 34563038 ] || { echo "size mismatch"; exit 1; }
+      - name: Reassemble Boli video packets
+        if: inputs.video == 'hssc_engine/out/boli-video.mp4'
+        run: |
+          cat hssc_engine/out/boli-video.mp4.part* > hssc_engine/out/boli-video.mp4
+          ls -la hssc_engine/out/
+          [ $(stat -c%s hssc_engine/out/boli-video.mp4) -eq 42842687 ] || { echo "size mismatch"; exit 1; }
       - name: Upload to YouTube (@haryanagkji)
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
