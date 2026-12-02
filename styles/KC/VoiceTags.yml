@@ -1,0 +1,7 @@
+extends: existence
+message: "Voice tag found — scripts carry NO per-line voice tags, shot table included (Orders 324(f), 328(c), 329(d))."
+level: error
+scope: text
+raw:
+  - '\[(happy|whisper)[^\]]*\]'
+  - '\[किताब\]'
