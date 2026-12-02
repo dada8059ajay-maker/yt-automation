@@ -1,0 +1,92 @@
+# KC GATE — the unbypassable content gate.
+#
+# Job name `kc-gate` is a CONTRACT: the GitHub ruleset on `main` requires
+# exactly this status check before any merge. NEVER rename this job
+# without updating the ruleset at the same time.
+#
+# Rules enforced (see tools/kc_text_gate.py for the full list):
+#   word count <= 1,000, no voice tags anywhere (shot table included),
+#   no "।,", no doubled words, no leaked-note language in spoken lines,
+#   no banned Haryanvi words in authored text, no Devanagari digits,
+#   every script carries a THUMBNAIL: entry.
+# Plus: Vale prose rules (styles/KC) and done_test_v2.py for video files.
+#
+# Deliberately NO workflow-level `paths:` filter: a workflow skipped by a
+# `paths:` filter never creates a check, so the PR would sit "Pending"
+# forever. Changed files are detected INSIDE the job instead.
+#
+# Commit to the repo at: .github/workflows/kc-gate.yml
+# Also commit: tools/kc_text_gate.py, tools/done_test_v2.py,
+#              .vale.ini, styles/KC/*.yml
+
+name: KC Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  kc-gate:
+    name: kc-gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detect changed files
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+          fi
+          git diff --name-only --diff-filter=AM "$BASE" "${{ github.sha }}" > /tmp/changed.txt || true
+          echo "Changed files:"
+          cat /tmp/changed.txt
+          grep -E '\.(md|txt)$' /tmp/changed.txt > /tmp/changed-text.txt || true
+          grep -E '\.(mp4|mov|mkv)$' /tmp/changed.txt > /tmp/changed-video.txt || true
+          echo "text_files=$(wc -l < /tmp/changed-text.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          echo "video_files=$(wc -l < /tmp/changed-video.txt | tr -d ' ')" >> "$GITHUB_OUTPUT"
+
+      - name: KC text gate (word count, voice tags, digits, banned words)
+        run: |
+          if [ ! -f tools/kc_text_gate.py ]; then
+            echo "::error::tools/kc_text_gate.py is missing from the repo — the gate cannot run."
+            exit 1
+          fi
+          if [ "${{ steps.changed.outputs.text_files }}" = "0" ]; then
+            echo "No changed .md/.txt files — nothing to check."
+            exit 0
+          fi
+          # The gate reads the changed file list; any violation fails the job.
+          xargs -a /tmp/changed-text.txt python3 tools/kc_text_gate.py
+
+      - name: Vale prose rules (Devanagari digits, voice tags, "।,")
+        uses: errata-ai/vale-action@v2
+        with:
+          fail_on_error: true
+
+      - name: Video gate (done_test_v2 — duration, audio, motion)
+        if: steps.changed.outputs.video_files != '0'
+        run: |
+          if [ ! -f tools/done_test_v2.py ]; then
+            echo "::error::tools/done_test_v2.py is missing from the repo — the video gate cannot run."
+            exit 1
+          fi
+          pip install --quiet numpy
+          while IFS= read -r f; do
+            echo "Checking video: $f"
+            python3 tools/done_test_v2.py "$f" --min-minutes 1 --max-minutes 60
+          done < /tmp/changed-video.txt
