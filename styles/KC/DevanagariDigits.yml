@@ -1,0 +1,6 @@
+extends: existence
+message: "Devanagari digit found — use Western digits (0-9) in scripts and on screen (P31 / P40)."
+level: error
+scope: text
+raw:
+  - '[०-९]'
