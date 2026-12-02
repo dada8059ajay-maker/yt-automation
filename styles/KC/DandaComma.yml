@@ -1,0 +1,6 @@
+extends: existence
+message: "Found '।,' — this punctuation error must be fixed (Orders 327(f), 328(h))."
+level: error
+scope: text
+raw:
+  - '।,'
