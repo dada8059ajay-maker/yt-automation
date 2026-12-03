@@ -8,7 +8,22 @@
 #   word count <= 1,000, no voice tags anywhere (shot table included),
 #   no "।,", no doubled words, no leaked-note language in spoken lines,
 #   no banned Haryanvi words in authored text, no Devanagari digits,
-#   every script carries a THUMBNAIL: entry.
+#   every script carries a THUMBNAIL: entry (P118).
+#   P115 (R9): no thinking time before the answer — no "सोचिए" / pause
+#   symbol / countdown / "समय लीजिए" hold in spoken lines.
+#   P116 (R10): no spoken option list — no run of 3+ option markers
+#   (a)/(b)/(c) in one spoken line (the on-screen tag is stripped
+#   first; a single "विकल्प (x)" explanation is allowed, Rajveer 22).
+#   P117 (R11): no strategy announcement — no "रणनीति"/"strategy"/
+#   "हमारी योजना"/"हमारा तरीका" in spoken lines.
+#   V10 (R12): 23 districts, never 22 — no "22 जिल"/"बाईस जिल".
+#   P75 (R13): no "बनाम"/"मसौदा" in authored spoken lines (PYQ
+#   question text is stripped first — PYQ wording never changes, V9).
+#   P23 (R14): no moral/value conclusion — no "सिखाता है"/"सीख
+#   मिलती है"/"हमें सिखाता"/"सिर्फ एक शहर का नाम नहीं".
+#   P119 (visuals satisfying) and P120 (flag unapproved scheduled
+#   publishes at once) are checklist items in the visual-direction
+#   gate and the daily publish check — see gate-build README.
 # Plus: Vale prose rules (styles/KC) and done_test_v2.py for video files.
 #
 # Deliberately NO workflow-level `paths:` filter: a workflow skipped by a
