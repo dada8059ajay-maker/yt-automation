@@ -16,7 +16,7 @@ Rules enforced (all from the board orders):
       (Devanagari-aware split; Order 327(f), 328(h), 329(g)).
   R5  Leaked-note language in spoken lines: "शब्द बॉडी में नहीं",
       "बॉडी में नहीं", "कीं,", any "प्रश्न N की" fragment.
-  R6  Banned Haryanvi words in AUTHORED text (सै / तै / अर / कोन्या)
+  R6  Banned Haryanvi words in AUTHORED text (सै / तै / अर / कोन्या / म्हं)
       with Devanagari-aware word boundaries (Order 329(g) — the check
       must NOT fire on अरुण / सैयद / अर्थ). EXEMPT per Order 327(k):
       the book's printed लोकोक्ति lines, quoted titles and quoted
@@ -60,6 +60,28 @@ Rules enforced (all from the board orders):
       himself, 3 Dec 11:27 IST). Every wrong fact the Director
       verifies becomes a new R16 entry, so the same mistake can
       never pass the gate again.
+  R17 P147 — no hyphen (-) in TTS scripts: a hyphen used as a
+      separator/dash FAILS — spaced " - ", doubled "--", or a hyphen
+      at the start/end of a spoken line. INTRA-WORD compound hyphens
+      are ALLOWED (गैर-कांग्रेसी, दक्षिण-पश्चिम, दिल्ली-रेवाड़ी,
+      कालका-शिमला, फ़ज़ल-ए-हुसैन, year ranges 2021-22) — verified
+      against the live M03 script, which uses them. Markdown bullet
+      markers ("- A. ...") and markdown table rows are stripped /
+      skipped first — they are not spoken text. En/em dashes (–, —)
+      are NOT in this rule's scope (M23 says hyphen (-)).
+  R18 P158 — no real creator names in voiceover: the words 'दादा' /
+      'सर' / 'सरकारी' are banned in voiceover tracks, checked with
+      Devanagari-LETTER-aware boundaries (so "सरस्वती" and "सरकार"
+      pass, "सर।" fails). EXEMPT: the historical title "सर छोटू राम"
+      (a name, not an address). Creator names themselves cannot be
+      enumerated — the Director checks them.
+  R19 P161 — never "उत्तर कमेंट में बताओ" in teaching formats
+      (also "लिखो" and the "जवाब" variants). Playlist redirection
+      uses only the standard phrasing.
+  R20 P163 — no consent/permission announcements: first-person
+      announcements ("हमने अनुमति ली", "हमें मंजूरी मिली", "निजी
+      अनुमति" ...) in spoken lines FAIL. Only the clear banned
+      phrases are checked; anything unclear goes to the Director.
   P118 is R8 (thumbnail). P119 (visuals satisfying) and P120 (flag
   unapproved scheduled publishes at once) are not script-text checks;
   they are checklist items in the visual-direction gate and the daily
@@ -67,7 +89,8 @@ Rules enforced (all from the board orders):
 
 Spoken vs internal notes: everything after a READER NOTES or
 INTERNAL NOTES heading is internal notes and is SKIPPED for the
-spoken-only rules (R4–R7, R9–R11). R1–R3, R8 run over the whole file.
+spoken-only rules (R4–R7, R9–R11, R17–R20). R1–R3, R8, R15 run over
+the whole file.
 
 Usage:
     python3 kc_text_gate.py <file-or-dir>... [--quiet]
@@ -84,7 +107,7 @@ MAX_WORDS = 1000
 DEV = r"\u0900-\u097f"
 NOT_DEV = rf"[^{DEV}]"
 # A banned word counts only when NOT glued to another Devanagari letter.
-BANNED_HARYANVI = ["सै", "तै", "अर", "कोन्या"]
+BANNED_HARYANVI = ["सै", "तै", "अर", "कोन्या", "म्हं"]
 BANNED_PHRASES = ["जैसा छपा", "जैसी छपी", "PYQ key जैसी छपी",
                   "काल्पनिक कहानी", "जैसा किताब में छपा"]
 LEAKED_NOTE = ["शब्द बॉडी में नहीं", "बॉडी में नहीं", "कीं,"]
@@ -181,6 +204,33 @@ WRONG_FACTS = [
      "R16 wrong fact: करनाल में सिविल एयरोड्रम है — 'सिविल हवाई "
      "अड्डा नहीं' न कहें"),
 ]
+# R17 (P147) — hyphen as a separator/dash in TTS scripts. Intra-word
+# compound hyphens are allowed (no space on either side). Markdown
+# bullets are stripped first; table rows are skipped (not spoken text).
+HYPHEN_SEP_RE = re.compile(r"\s-|-\s|--")
+BULLET_RE = re.compile(r"^\s*[-*•]\s+")
+NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s+")
+# R18 (P158) — banned voiceover words. Letter-aware boundaries: a word
+# counts only when NOT glued to another Devanagari LETTER (so "सरस्वती",
+# "सरकार", "दादाजी" pass, but "सर।" / "सर," / "सर " fail). The danda
+# (।) is punctuation, not a letter — hence NOT_DEV would miss "सर।".
+DEV_LETTER = r"[\u0900-\u0939\u093e-\u094f\u0958-\u095f\u0962-\u0963\u0972-\u0977]"
+NOT_DEV_LETTER = rf"[^{DEV_LETTER[1:-1]}]"
+BANNED_VOICEOVER_WORDS = ["दादा", "सर", "सरकारी"]
+# Historical title, exempt from R18 (a name, not an address).
+SAR_CHHOTU_RAM = ["सर छोटू राम", "सर छोटूराम"]
+# R19 (P161) — "उत्तर कमेंट में बताओ" in teaching formats.
+COMMENT_ANSWER_PHRASES = ["उत्तर कमेंट में बताओ", "उत्तर कमेंट में लिखो",
+                          "जवाब कमेंट में बताओ", "जवाब कमेंट में लिखो"]
+# R20 (P163) — first-person consent/permission announcements. Only the
+# clear banned phrases; bare "consent"/"अनुमति" alone is NOT checked
+# (it can be a legitimate explanation of the word).
+CONSENT_PHRASES = ["हमने अनुमति ली", "मैंने अनुमति ली",
+                   "हमें अनुमति मिली", "हमने सहमति ली",
+                   "हमें मंजूरी मिली", "निजी अनुमति", "निजी सहमति",
+                   "निजी मंजूरी", "permission ली", "permission मिली",
+                   "consent ली", "consent मिली", "consent लिया",
+                   "consent दिया"]
 VOICE_TAG_RE = re.compile(r"\[(happy|whisper)[^\]]*\]")
 BARE_KITAB_RE = re.compile(r"\[किताब\]")
 DEVANAGARI_DIGIT_RE = re.compile(r"[०-९]")
@@ -318,6 +368,55 @@ def check_file(path):
     for pat, msg in WRONG_FACTS:
         if pat.search(spoken):
             fails.append(msg)
+            break
+
+    # R17 (P147) — no hyphen (-) as a separator/dash in TTS scripts.
+    # Markdown bullets ("- A. ...") are stripped first; markdown table
+    # rows ("| ... |") are skipped — neither is spoken text.
+    for line in spoken.split("\n"):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("|"):
+            continue
+        stripped = BULLET_RE.sub("", stripped)
+        stripped = NUMBERED_RE.sub("", stripped)
+        if stripped.startswith("-") or stripped.endswith("-"):
+            fails.append("R17 hyphen at line start/end (P147): "
+                         f'"{stripped[:60]}"')
+            break
+        if HYPHEN_SEP_RE.search(stripped):
+            fails.append("R17 separator hyphen (P147): "
+                         f'"{stripped[:60]}"')
+            break
+
+    # R18 (P158) — no creator names in voiceover: 'दादा' / 'सर' /
+    # 'सरकारी' banned in authored spoken lines (PYQ question text
+    # exempt, like R13). "सर छोटू राम" is a historical title, exempt.
+    for ln in authored_spoken:
+        check_ln = ln
+        for title in SAR_CHHOTU_RAM:
+            check_ln = check_ln.replace(title, "")
+        for w in BANNED_VOICEOVER_WORDS:
+            pat = re.compile(
+                rf"(?:^|{NOT_DEV_LETTER}){re.escape(w)}"
+                rf"(?:{NOT_DEV_LETTER}|$)")
+            if pat.search(check_ln):
+                fails.append(f'R18 banned voiceover word (P158): "{w}"')
+                break
+        else:
+            continue
+        break
+
+    # R19 (P161) — never "उत्तर कमेंट में बताओ" in teaching formats.
+    for phrase in COMMENT_ANSWER_PHRASES:
+        if any(phrase in ln for ln in authored_spoken):
+            fails.append(f'R19 "उत्तर कमेंट में बताओ" (P161): "{phrase}"')
+            break
+
+    # R20 (P163) — no consent/permission announcements in spoken lines.
+    for phrase in CONSENT_PHRASES:
+        if any(phrase in ln for ln in authored_spoken):
+            fails.append(f'R20 consent/permission announcement (P163): '
+                         f'"{phrase}"')
             break
 
     return fails, words
