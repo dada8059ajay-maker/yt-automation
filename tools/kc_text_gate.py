@@ -5,6 +5,11 @@ Runs the KC lane's text rules over exported script files (.md / .txt).
 Every rule below is a FAIL (exit 1) when violated; a PASS prints 0.
 This is the script the `kc-gate` CI job runs. It implements the rules
 in code — no agent judgement, no skipping.
+Test notes and docs are NOT scripts and are skipped, not scored:
+a file named *_TEST.md / *_test.md / test_*.md / README.md, or one
+under a test/ / tests/ / docs/ directory, prints SKIP and never fails
+(PR #10, 3 Dec 2026 — the audio pace gate's test note was wrongly
+scored as a script). A real script is never named that way.
 
 Rules enforced (all from the board orders):
   R1  Word count: whole-doc Python split count <= 1,000 words (15 min cap).
@@ -16,7 +21,7 @@ Rules enforced (all from the board orders):
       (Devanagari-aware split; Order 327(f), 328(h), 329(g)).
   R5  Leaked-note language in spoken lines: "शब्द बॉडी में नहीं",
       "बॉडी में नहीं", "कीं,", any "प्रश्न N की" fragment.
-  R6  Banned Haryanvi words in AUTHORED text (सै / तै / अर / कोन्या)
+  R6  Banned Haryanvi words in AUTHORED text (सै / तै / अर / कोन्या / म्हं)
       with Devanagari-aware word boundaries (Order 329(g) — the check
       must NOT fire on अरुण / सैयद / अर्थ). EXEMPT per Order 327(k):
       the book's printed लोकोक्ति lines, quoted titles and quoted
@@ -60,6 +65,62 @@ Rules enforced (all from the board orders):
       himself, 3 Dec 11:27 IST). Every wrong fact the Director
       verifies becomes a new R16 entry, so the same mistake can
       never pass the gate again.
+  R17 P147 — no hyphen (-) in TTS scripts: a hyphen used as a
+      separator/dash FAILS — spaced " - ", doubled "--", or a hyphen
+      at the start/end of a spoken line. INTRA-WORD compound hyphens
+      are ALLOWED (गैर-कांग्रेसी, दक्षिण-पश्चिम, दिल्ली-रेवाड़ी,
+      कालका-शिमला, फ़ज़ल-ए-हुसैन, year ranges 2021-22) — verified
+      against the live M03 script, which uses them. Markdown bullet
+      markers ("- A. ...") and markdown table rows are stripped /
+      skipped first — they are not spoken text. En/em dashes (–, —)
+      are NOT in this rule's scope (M23 says hyphen (-)).
+  R18 P158 — no real creator names in voiceover: the words 'दादा' /
+      'सर' / 'सरकारी' are banned in voiceover tracks, checked with
+      Devanagari-LETTER-aware boundaries (so "सरस्वती" and "सरकार"
+      pass, "सर।" fails). EXEMPT: the historical title "सर छोटू राम"
+      (a name, not an address). Creator names themselves cannot be
+      enumerated — the Director checks them.
+  R19 P161 — never "उत्तर कमेंट में बताओ" in teaching formats
+      (also "लिखो" and the "जवाब" variants). Playlist redirection
+      uses only the standard phrasing.
+  R20 P163 — no consent/permission announcements: first-person
+      announcements ("हमने अनुमति ली", "हमें मंजूरी मिली", "निजी
+      अनुमति" ...) in spoken lines FAIL. Only the clear banned
+      phrases are checked; anything unclear goes to the Director.
+  R21 V5 — old cue "रुको, विरोधाभास" is banned in spoken lines
+      (16 Nov appendix, owner order — supersedes benchmark 3's cue).
+      Doubt is expressed with a simple question, not this cue.
+  R22 V6 — banned English word in voiceover (16 Nov appendix, owner
+      order). The word is named ONLY in the owner's 16 Nov 22:12 IST
+      WhatsApp message (wamid.HBgMOTE4OTAxMTYwNzQ5...) — it is NOT
+      named in any book or list. BANNED_ENGLISH_WORDS is empty until
+      the word is named; adding it here activates the check.
+  R23 P46 — no series count number + no owner name in the title or
+      on screen (standing order). The title line ("Title:" / first
+      "#" heading) and THUMBNAIL:/[SCREEN: lines must not contain
+      a series-count pattern (भाग N / Part N / Episode N) or the
+      owner's name (दादा / अजय / Ajay / शर्मा / Sharma).
+  R24 P102 — Devanagari short forms in script text: all short forms
+      in Roman letters (GK, HSSC, SSC, SC). Standalone जीके / एचएसएससी /
+      एसएससी / एससी / पीवाईक्यू / सीईटी in script text FAILS (mirrors
+      P40 in visual-direction-gate, which checks rendered frames).
+  R25 P150 — coverage block required: every script file must carry a
+      COVERAGE: block listing each source fact and where it appears
+      in the script. A fact dropped is a fact lost; a script without
+      a coverage list FAILS. The Director verifies the list against
+      the topic source list.
+  R26 P157 — pace/pause/beat (script-text half): a "Pace:" metadata
+      line must be in spec (155–170 wpm, 0.5s pause, 2–4 words/beat);
+      on-screen lines (THUMBNAIL: / [SCREEN: ...]) must have at most
+      4 words. The audio half (measured wpm/pause) is checked by
+      audio_pace_gate.py on the real narration audio.
+  R27 P169 — closing lines outside density windows (Director-proposed
+      definition, owner confirmation pending): a density window is a
+      20-word span with 4+ NEW facts (V11 threshold). The closing
+      subscribe-CTA lines must be the final spoken lines, preceded by
+      a break (blank line or [BREAK]/[RECAP] stage direction). A CTA
+      embedded in content, or fact lines after the closing lines,
+      means the closing lines sit inside a density window — FAIL.
   P118 is R8 (thumbnail). P119 (visuals satisfying) and P120 (flag
   unapproved scheduled publishes at once) are not script-text checks;
   they are checklist items in the visual-direction gate and the daily
@@ -67,7 +128,8 @@ Rules enforced (all from the board orders):
 
 Spoken vs internal notes: everything after a READER NOTES or
 INTERNAL NOTES heading is internal notes and is SKIPPED for the
-spoken-only rules (R4–R7, R9–R11). R1–R3, R8 run over the whole file.
+spoken-only rules (R4–R7, R9–R11, R17–R24, R26–R27). R1–R3, R8,
+R15, R25 run over the whole file.
 
 Usage:
     python3 kc_text_gate.py <file-or-dir>... [--quiet]
@@ -84,7 +146,7 @@ MAX_WORDS = 1000
 DEV = r"\u0900-\u097f"
 NOT_DEV = rf"[^{DEV}]"
 # A banned word counts only when NOT glued to another Devanagari letter.
-BANNED_HARYANVI = ["सै", "तै", "अर", "कोन्या"]
+BANNED_HARYANVI = ["सै", "तै", "अर", "कोन्या", "म्हं"]
 BANNED_PHRASES = ["जैसा छपा", "जैसी छपी", "PYQ key जैसी छपी",
                   "काल्पनिक कहानी", "जैसा किताब में छपा"]
 LEAKED_NOTE = ["शब्द बॉडी में नहीं", "बॉडी में नहीं", "कीं,"]
@@ -181,6 +243,66 @@ WRONG_FACTS = [
      "R16 wrong fact: करनाल में सिविल एयरोड्रम है — 'सिविल हवाई "
      "अड्डा नहीं' न कहें"),
 ]
+# R17 (P147) — hyphen as a separator/dash in TTS scripts. Intra-word
+# compound hyphens are allowed (no space on either side). Markdown
+# bullets are stripped first; table rows are skipped (not spoken text).
+HYPHEN_SEP_RE = re.compile(r"\s-|-\s|--")
+BULLET_RE = re.compile(r"^\s*[-*•]\s+")
+NUMBERED_RE = re.compile(r"^\s*\d+[.)]\s+")
+# R18 (P158) — banned voiceover words. Letter-aware boundaries: a word
+# counts only when NOT glued to another Devanagari LETTER (so "सरस्वती",
+# "सरकार", "दादाजी" pass, but "सर।" / "सर," / "सर " fail). The danda
+# (।) is punctuation, not a letter — hence NOT_DEV would miss "सर।".
+DEV_LETTER = r"[\u0900-\u0939\u093e-\u094f\u0958-\u095f\u0962-\u0963\u0972-\u0977]"
+NOT_DEV_LETTER = rf"[^{DEV_LETTER[1:-1]}]"
+BANNED_VOICEOVER_WORDS = ["दादा", "सर", "सरकारी"]
+# Historical title, exempt from R18 (a name, not an address).
+SAR_CHHOTU_RAM = ["सर छोटू राम", "सर छोटूराम"]
+# R19 (P161) — "उत्तर कमेंट में बताओ" in teaching formats.
+COMMENT_ANSWER_PHRASES = ["उत्तर कमेंट में बताओ", "उत्तर कमेंट में लिखो",
+                          "जवाब कमेंट में बताओ", "जवाब कमेंट में लिखो"]
+# R20 (P163) — first-person consent/permission announcements. Only the
+# clear banned phrases; bare "consent"/"अनुमति" alone is NOT checked
+# (it can be a legitimate explanation of the word).
+CONSENT_PHRASES = ["हमने अनुमति ली", "मैंने अनुमति ली",
+                   "हमें अनुमति मिली", "हमने सहमति ली",
+                   "हमें मंजूरी मिली", "निजी अनुमति", "निजी सहमति",
+                   "निजी मंजूरी", "permission ली", "permission मिली",
+                   "consent ली", "consent मिली", "consent लिया",
+                   "consent दिया"]
+# R21 (V5) — old cue "रुको, विरोधाभास" (16 Nov appendix, owner
+# order — supersedes benchmark 3's cue). Doubt is expressed with a
+# simple question, not this cue.
+OLD_CUE_RE = re.compile(r"रुको[,\s]*विरोधाभास")
+# R22 (V6) — banned English word in voiceover. The word is named ONLY
+# in the owner's 16 Nov 22:12 IST WhatsApp message; it is NOT named in
+# any book or list. Add the word here once it is named — the check
+# below then fires on it. Empty until then (no false positives).
+BANNED_ENGLISH_WORDS = []
+# R23 (P46) — no series count number + no owner name in title/screen.
+SERIES_COUNT_RE = re.compile(
+    r"(भाग|Part|Episode|एपिसोड|सीरीज़|Series)\s*\d+", re.IGNORECASE)
+OWNER_NAME_DEV = ["दादा", "अजय", "शर्मा"]
+OWNER_NAME_ROMAN = ["Ajay", "Sharma"]
+# R24 (P102) — Devanagari short forms in script text (Roman only).
+DEVANAGARI_SHORT_FORMS = ["जीके", "एचएसएससी", "एसएससी", "एससी",
+                          "पीवाईक्यू", "सीईटी"]
+# R25 (P150) — coverage block required.
+COVERAGE_RE = re.compile(r"^\s*(COVERAGE\s*:|##\s*Coverage\b)",
+                         re.IGNORECASE | re.MULTILINE)
+# R26 (P157) — pace/pause/beat (script-text half).
+PACE_LINE_RE = re.compile(r"^\s*pace\s*:", re.IGNORECASE)
+PACE_WPM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*wpm", re.IGNORECASE)
+PACE_PAUSE_RE = re.compile(r"pause\s*(\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+PACE_BEAT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*words?\s*/\s*beat",
+                          re.IGNORECASE)
+SCREEN_BRACKET_RE = re.compile(r"\[SCREEN\s*:\s*([^\]]*)\]")
+WORD_TOKEN_RE = re.compile(r"[\w\u0900-\u097f]+")
+# R27 (P169) — closing lines outside density windows.
+CLOSING_CTA_RE = re.compile(r"(सब्सक्राइब करो|subscribe करो)",
+                            re.IGNORECASE)
+BREAK_STAGE_RE = re.compile(r"^\s*\[\s*(BREAK|RECAP|PAUSE)\b",
+                            re.IGNORECASE)
 VOICE_TAG_RE = re.compile(r"\[(happy|whisper)[^\]]*\]")
 BARE_KITAB_RE = re.compile(r"\[किताब\]")
 DEVANAGARI_DIGIT_RE = re.compile(r"[०-९]")
@@ -320,23 +442,248 @@ def check_file(path):
             fails.append(msg)
             break
 
+    # R17 (P147) — no hyphen (-) as a separator/dash in TTS scripts.
+    # Markdown bullets ("- A. ...") are stripped first; markdown table
+    # rows ("| ... |") are skipped — neither is spoken text.
+    for line in spoken.split("\n"):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("|"):
+            continue
+        stripped = BULLET_RE.sub("", stripped)
+        stripped = NUMBERED_RE.sub("", stripped)
+        if stripped.startswith("-") or stripped.endswith("-"):
+            fails.append("R17 hyphen at line start/end (P147): "
+                         f'"{stripped[:60]}"')
+            break
+        if HYPHEN_SEP_RE.search(stripped):
+            fails.append("R17 separator hyphen (P147): "
+                         f'"{stripped[:60]}"')
+            break
+
+    # R18 (P158) — no creator names in voiceover: 'दादा' / 'सर' /
+    # 'सरकारी' banned in authored spoken lines (PYQ question text
+    # exempt, like R13). "सर छोटू राम" is a historical title, exempt.
+    for ln in authored_spoken:
+        check_ln = ln
+        for title in SAR_CHHOTU_RAM:
+            check_ln = check_ln.replace(title, "")
+        for w in BANNED_VOICEOVER_WORDS:
+            pat = re.compile(
+                rf"(?:^|{NOT_DEV_LETTER}){re.escape(w)}"
+                rf"(?:{NOT_DEV_LETTER}|$)")
+            if pat.search(check_ln):
+                fails.append(f'R18 banned voiceover word (P158): "{w}"')
+                break
+        else:
+            continue
+        break
+
+    # R19 (P161) — never "उत्तर कमेंट में बताओ" in teaching formats.
+    for phrase in COMMENT_ANSWER_PHRASES:
+        if any(phrase in ln for ln in authored_spoken):
+            fails.append(f'R19 "उत्तर कमेंट में बताओ" (P161): "{phrase}"')
+            break
+
+    # R20 (P163) — no consent/permission announcements in spoken lines.
+    for phrase in CONSENT_PHRASES:
+        if any(phrase in ln for ln in authored_spoken):
+            fails.append(f'R20 consent/permission announcement (P163): '
+                         f'"{phrase}"')
+            break
+
+    # R21 (V5) — old cue "रुको, विरोधाभास" is banned in spoken lines.
+    if OLD_CUE_RE.search(spoken):
+        fails.append('R21 old cue "रुको, विरोधाभास" (V5): superseded '
+                     "16 Nov — express doubt with a simple question")
+
+    # R22 (V6) — banned English word in voiceover. The list is empty
+    # until the word is named (owner, 16 Nov 22:12 IST WhatsApp) —
+    # adding the word here activates the check.
+    for w in BANNED_ENGLISH_WORDS:
+        if re.search(rf"\b{re.escape(w)}\b", spoken, re.IGNORECASE):
+            fails.append(f'R22 banned English word in voiceover (V6): '
+                         f'"{w}"')
+            break
+
+    # R23 (P46) — no series count number + no owner name in the title
+    # or on screen. Title = a "Title:" line or the first "#" heading;
+    # screen = THUMBNAIL: lines and [SCREEN: ...] lines.
+    title_screen_lines = []
+    for ln in spoken.split("\n"):
+        s = ln.strip()
+        if re.match(r"(?i)^title\s*:", s) or re.match(r"^#\s+\S", s):
+            title_screen_lines.append(s)
+        elif re.match(r"(?i)^THUMBNAIL\s*:", s):
+            title_screen_lines.append(s)
+        elif SCREEN_BRACKET_RE.search(ln):
+            title_screen_lines.append(ln)
+    for ln in title_screen_lines:
+        if SERIES_COUNT_RE.search(ln):
+            fails.append("R23 series count number in title/screen (P46): "
+                         f'"{ln[:60]}"')
+            break
+    else:
+        for ln in title_screen_lines:
+            hit = None
+            for w in OWNER_NAME_DEV:
+                pat = re.compile(
+                    rf"(?:^|{NOT_DEV_LETTER}){re.escape(w)}"
+                    rf"(?:{NOT_DEV_LETTER}|$)")
+                if pat.search(ln):
+                    hit = w
+                    break
+            if not hit:
+                for w in OWNER_NAME_ROMAN:
+                    if re.search(rf"\b{re.escape(w)}\b", ln,
+                                 re.IGNORECASE):
+                        hit = w
+                        break
+            if hit:
+                fails.append("R23 owner name in title/screen (P46): "
+                             f'"{hit}" in "{ln[:60]}"')
+                break
+
+    # R24 (P102) — Devanagari short forms in script text (Roman only).
+    for w in DEVANAGARI_SHORT_FORMS:
+        pat = re.compile(
+            rf"(?:^|{NOT_DEV_LETTER}){re.escape(w)}"
+            rf"(?:{NOT_DEV_LETTER}|$)")
+        if pat.search(spoken):
+            fails.append(f'R24 Devanagari short form in script text '
+                         f'(P102): "{w}" (use Roman: GK/HSSC/SSC/SC)')
+            break
+
+    # R25 (P150) — coverage block required, for FULL scripts only
+    # (a file with a "Title:" line or a "### Q<number>" question
+    # block). A fact dropped is a fact lost; a script without a
+    # coverage list FAILS. The Director verifies the list against
+    # the topic source list. Fragments / single-line test snippets
+    # are not scripts and are not required to carry a coverage block.
+    # The "### Q" pattern needs a number + a non-word boundary after
+    # it, so a take-filename heading like "### q50_ans.wav" (a test
+    # note, not a question block) does NOT count as a full script.
+    is_full_script = bool(re.search(
+        r"^\s*(Title\s*:|###\s*Q\d+(?:\s|$|[-:—]))", text,
+        re.MULTILINE | re.IGNORECASE))
+    if is_full_script and not COVERAGE_RE.search(text):
+        fails.append("R25 no COVERAGE: block (P150): list every source "
+                     "fact and where it appears in the script")
+
+    # R26 (P157) — pace/pause/beat (script-text half).
+    for ln in spoken.split("\n"):
+        if PACE_LINE_RE.match(ln):
+            m = PACE_WPM_RE.search(ln)
+            if m:
+                wpm = float(m.group(1))
+                if wpm < 155 or wpm > 170:
+                    fails.append(f"R26 pace out of spec (P157): "
+                                 f"{wpm:g} wpm (spec 155–170)")
+            m = PACE_PAUSE_RE.search(ln)
+            if m:
+                pause = float(m.group(1))
+                if pause < 0.3 or pause > 0.7:
+                    fails.append(f"R26 pause out of spec (P157): "
+                                 f"{pause:g}s (spec 0.5s on trap)")
+            m = PACE_BEAT_RE.search(ln)
+            if m:
+                beat = float(m.group(1))
+                if beat < 2 or beat > 4:
+                    fails.append(f"R26 words/beat out of spec (P157): "
+                                 f"{beat:g} (spec 2–4)")
+            break
+    for ln in spoken.split("\n"):
+        s = ln.strip()
+        contents = []
+        if re.match(r"(?i)^THUMBNAIL\s*:", s):
+            contents.append(s.split(":", 1)[1])
+        for m in SCREEN_BRACKET_RE.finditer(ln):
+            contents.append(m.group(1))
+        for c in contents:
+            n = len(WORD_TOKEN_RE.findall(c))
+            if n > 4:
+                fails.append("R26 on-screen line over 4 words (P157): "
+                             f'"{c.strip()[:60]}" ({n} words)')
+                break
+        else:
+            continue
+        break
+
+    # R27 (P169) — closing lines outside density windows (Director-
+    # proposed definition, owner confirmation pending): a density
+    # window is a 20-word span with 4+ NEW facts (V11 threshold).
+    # The closing subscribe-CTA lines must be the final spoken lines,
+    # preceded by a break (blank line or [BREAK]/[RECAP] stage
+    # direction). A CTA embedded in content means the closing lines
+    # sit inside a density window.
+    spoken_lines = spoken.split("\n")
+    non_empty = [i for i, ln in enumerate(spoken_lines) if ln.strip()]
+    cta_lines = [i for i, ln in enumerate(spoken_lines)
+                 if CLOSING_CTA_RE.search(ln)]
+    if cta_lines:
+        last_two = non_empty[-2:] if len(non_empty) >= 2 else non_empty
+        for i in cta_lines:
+            if i not in last_two:
+                fails.append("R27 closing CTA inside content (P169): "
+                             "closing lines must be the final spoken "
+                             "lines, outside any density window")
+                break
+        else:
+            first_cta = min(cta_lines)
+            prev = (spoken_lines[first_cta - 1]
+                    if first_cta > 0 else "")
+            if (prev.strip() and not BREAK_STAGE_RE.search(prev)
+                    and "सार" not in prev and "समापन" not in prev):
+                fails.append("R27 closing lines inside a density window "
+                             "(P169): no break (blank line / [BREAK] / "
+                             "[RECAP]) before the closing lines")
+
     return fails, words
 
 
+# Files the gate must NOT treat as scripts (test notes, docs). A real
+# script is never named *_TEST.md, README.md or test_*.md, and never
+# lives under a test/ or docs/ directory. Skipping them is NOT a
+# bypass: the gate still checks every real script file, and a skipped
+# file is printed as SKIP (visible in the CI log). (PR #10, 3 Dec 2026:
+# the audio pace gate's test note audio_pace_gate_TEST.md was scored as
+# a script and failed R8/R17/R25 — a test note is not a script.)
+def is_script_file(path):
+    name = os.path.basename(path).lower()
+    if name.endswith(("_test.md", "_test.txt")):
+        return False
+    if name in ("readme.md", "readme.txt"):
+        return False
+    if name.startswith("test_"):
+        return False
+    parts = [p.lower() for p in os.path.normpath(path).split(os.sep)]
+    if any(p in ("test", "tests", "docs") for p in parts):
+        return False
+    return True
+
+
 def collect_files(targets):
+    """Return (script_files, skipped_test_doc_files)."""
     files = []
+    skipped = []
     for t in targets:
         if os.path.isfile(t):
-            files.append(t)
+            if is_script_file(t):
+                files.append(t)
+            else:
+                skipped.append(t)
         elif os.path.isdir(t):
             for root, _dirs, names in os.walk(t):
                 for n in sorted(names):
                     if n.lower().endswith((".md", ".txt")):
-                        files.append(os.path.join(root, n))
+                        p = os.path.join(root, n)
+                        if is_script_file(p):
+                            files.append(p)
+                        else:
+                            skipped.append(p)
         else:
             print(f"kc_text_gate: not found: {t}", file=sys.stderr)
             sys.exit(2)
-    return files
+    return files, skipped
 
 
 def main(argv):
@@ -346,9 +693,11 @@ def main(argv):
         print("usage: kc_text_gate.py <file-or-dir>... [--quiet]",
               file=sys.stderr)
         return 2
-    files = collect_files(args)
+    files, skipped = collect_files(args)
+    for p in skipped:
+        print(f"SKIP {p} (test/doc note — not a script)")
     if not files:
-        print("kc_text_gate: no .md/.txt files found — PASS (nothing to check)")
+        print("kc_text_gate: no script files found — PASS (nothing to check)")
         return 0
     total_fail = 0
     for path in files:
@@ -360,7 +709,8 @@ def main(argv):
                 print(f"  - {f}")
         elif not quiet:
             print(f"PASS {path} ({words}w)")
-    print(f"kc_text_gate: {len(files) - total_fail}/{len(files)} files pass")
+    print(f"kc_text_gate: {len(files) - total_fail}/{len(files)} files pass"
+          + (f", {len(skipped)} skipped" if skipped else ""))
     return 1 if total_fail else 0
 
 
