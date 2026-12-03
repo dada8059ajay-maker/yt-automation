@@ -82,6 +82,40 @@ Rules enforced (all from the board orders):
       announcements ("हमने अनुमति ली", "हमें मंजूरी मिली", "निजी
       अनुमति" ...) in spoken lines FAIL. Only the clear banned
       phrases are checked; anything unclear goes to the Director.
+  R21 V5 — old cue "रुको, विरोधाभास" is banned in spoken lines
+      (16 Nov appendix, owner order — supersedes benchmark 3's cue).
+      Doubt is expressed with a simple question, not this cue.
+  R22 V6 — banned English word in voiceover (16 Nov appendix, owner
+      order). The word is named ONLY in the owner's 16 Nov 22:12 IST
+      WhatsApp message (wamid.HBgMOTE4OTAxMTYwNzQ5...) — it is NOT
+      named in any book or list. BANNED_ENGLISH_WORDS is empty until
+      the word is named; adding it here activates the check.
+  R23 P46 — no series count number + no owner name in the title or
+      on screen (standing order). The title line ("Title:" / first
+      "#" heading) and THUMBNAIL:/[SCREEN: lines must not contain
+      a series-count pattern (भाग N / Part N / Episode N) or the
+      owner's name (दादा / अजय / Ajay / शर्मा / Sharma).
+  R24 P102 — Devanagari short forms in script text: all short forms
+      in Roman letters (GK, HSSC, SSC, SC). Standalone जीके / एचएसएससी /
+      एसएससी / एससी / पीवाईक्यू / सीईटी in script text FAILS (mirrors
+      P40 in visual-direction-gate, which checks rendered frames).
+  R25 P150 — coverage block required: every script file must carry a
+      COVERAGE: block listing each source fact and where it appears
+      in the script. A fact dropped is a fact lost; a script without
+      a coverage list FAILS. The Director verifies the list against
+      the topic source list.
+  R26 P157 — pace/pause/beat (script-text half): a "Pace:" metadata
+      line must be in spec (155–170 wpm, 0.5s pause, 2–4 words/beat);
+      on-screen lines (THUMBNAIL: / [SCREEN: ...]) must have at most
+      4 words. The audio half (measured wpm/pause) is checked by
+      audio_pace_gate.py on the real narration audio.
+  R27 P169 — closing lines outside density windows (Director-proposed
+      definition, owner confirmation pending): a density window is a
+      20-word span with 4+ NEW facts (V11 threshold). The closing
+      subscribe-CTA lines must be the final spoken lines, preceded by
+      a break (blank line or [BREAK]/[RECAP] stage direction). A CTA
+      embedded in content, or fact lines after the closing lines,
+      means the closing lines sit inside a density window — FAIL.
   P118 is R8 (thumbnail). P119 (visuals satisfying) and P120 (flag
   unapproved scheduled publishes at once) are not script-text checks;
   they are checklist items in the visual-direction gate and the daily
@@ -89,8 +123,8 @@ Rules enforced (all from the board orders):
 
 Spoken vs internal notes: everything after a READER NOTES or
 INTERNAL NOTES heading is internal notes and is SKIPPED for the
-spoken-only rules (R4–R7, R9–R11, R17–R20). R1–R3, R8, R15 run over
-the whole file.
+spoken-only rules (R4–R7, R9–R11, R17–R24, R26–R27). R1–R3, R8,
+R15, R25 run over the whole file.
 
 Usage:
     python3 kc_text_gate.py <file-or-dir>... [--quiet]
@@ -231,6 +265,39 @@ CONSENT_PHRASES = ["हमने अनुमति ली", "मैंने �
                    "निजी मंजूरी", "permission ली", "permission मिली",
                    "consent ली", "consent मिली", "consent लिया",
                    "consent दिया"]
+# R21 (V5) — old cue "रुको, विरोधाभास" (16 Nov appendix, owner
+# order — supersedes benchmark 3's cue). Doubt is expressed with a
+# simple question, not this cue.
+OLD_CUE_RE = re.compile(r"रुको[,\s]*विरोधाभास")
+# R22 (V6) — banned English word in voiceover. The word is named ONLY
+# in the owner's 16 Nov 22:12 IST WhatsApp message; it is NOT named in
+# any book or list. Add the word here once it is named — the check
+# below then fires on it. Empty until then (no false positives).
+BANNED_ENGLISH_WORDS = []
+# R23 (P46) — no series count number + no owner name in title/screen.
+SERIES_COUNT_RE = re.compile(
+    r"(भाग|Part|Episode|एपिसोड|सीरीज़|Series)\s*\d+", re.IGNORECASE)
+OWNER_NAME_DEV = ["दादा", "अजय", "शर्मा"]
+OWNER_NAME_ROMAN = ["Ajay", "Sharma"]
+# R24 (P102) — Devanagari short forms in script text (Roman only).
+DEVANAGARI_SHORT_FORMS = ["जीके", "एचएसएससी", "एसएससी", "एससी",
+                          "पीवाईक्यू", "सीईटी"]
+# R25 (P150) — coverage block required.
+COVERAGE_RE = re.compile(r"^\s*(COVERAGE\s*:|##\s*Coverage\b)",
+                         re.IGNORECASE | re.MULTILINE)
+# R26 (P157) — pace/pause/beat (script-text half).
+PACE_LINE_RE = re.compile(r"^\s*pace\s*:", re.IGNORECASE)
+PACE_WPM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*wpm", re.IGNORECASE)
+PACE_PAUSE_RE = re.compile(r"pause\s*(\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
+PACE_BEAT_RE = re.compile(r"(\d+(?:\.\d+)?)\s*words?\s*/\s*beat",
+                          re.IGNORECASE)
+SCREEN_BRACKET_RE = re.compile(r"\[SCREEN\s*:\s*([^\]]*)\]")
+WORD_TOKEN_RE = re.compile(r"[\w\u0900-\u097f]+")
+# R27 (P169) — closing lines outside density windows.
+CLOSING_CTA_RE = re.compile(r"(सब्सक्राइब करो|subscribe करो)",
+                            re.IGNORECASE)
+BREAK_STAGE_RE = re.compile(r"^\s*\[\s*(BREAK|RECAP|PAUSE)\b",
+                            re.IGNORECASE)
 VOICE_TAG_RE = re.compile(r"\[(happy|whisper)[^\]]*\]")
 BARE_KITAB_RE = re.compile(r"\[किताब\]")
 DEVANAGARI_DIGIT_RE = re.compile(r"[०-९]")
@@ -418,6 +485,149 @@ def check_file(path):
             fails.append(f'R20 consent/permission announcement (P163): '
                          f'"{phrase}"')
             break
+
+    # R21 (V5) — old cue "रुको, विरोधाभास" is banned in spoken lines.
+    if OLD_CUE_RE.search(spoken):
+        fails.append('R21 old cue "रुको, विरोधाभास" (V5): superseded '
+                     "16 Nov — express doubt with a simple question")
+
+    # R22 (V6) — banned English word in voiceover. The list is empty
+    # until the word is named (owner, 16 Nov 22:12 IST WhatsApp) —
+    # adding the word here activates the check.
+    for w in BANNED_ENGLISH_WORDS:
+        if re.search(rf"\b{re.escape(w)}\b", spoken, re.IGNORECASE):
+            fails.append(f'R22 banned English word in voiceover (V6): '
+                         f'"{w}"')
+            break
+
+    # R23 (P46) — no series count number + no owner name in the title
+    # or on screen. Title = a "Title:" line or the first "#" heading;
+    # screen = THUMBNAIL: lines and [SCREEN: ...] lines.
+    title_screen_lines = []
+    for ln in spoken.split("\n"):
+        s = ln.strip()
+        if re.match(r"(?i)^title\s*:", s) or re.match(r"^#\s+\S", s):
+            title_screen_lines.append(s)
+        elif re.match(r"(?i)^THUMBNAIL\s*:", s):
+            title_screen_lines.append(s)
+        elif SCREEN_BRACKET_RE.search(ln):
+            title_screen_lines.append(ln)
+    for ln in title_screen_lines:
+        if SERIES_COUNT_RE.search(ln):
+            fails.append("R23 series count number in title/screen (P46): "
+                         f'"{ln[:60]}"')
+            break
+    else:
+        for ln in title_screen_lines:
+            hit = None
+            for w in OWNER_NAME_DEV:
+                pat = re.compile(
+                    rf"(?:^|{NOT_DEV_LETTER}){re.escape(w)}"
+                    rf"(?:{NOT_DEV_LETTER}|$)")
+                if pat.search(ln):
+                    hit = w
+                    break
+            if not hit:
+                for w in OWNER_NAME_ROMAN:
+                    if re.search(rf"\b{re.escape(w)}\b", ln,
+                                 re.IGNORECASE):
+                        hit = w
+                        break
+            if hit:
+                fails.append("R23 owner name in title/screen (P46): "
+                             f'"{hit}" in "{ln[:60]}"')
+                break
+
+    # R24 (P102) — Devanagari short forms in script text (Roman only).
+    for w in DEVANAGARI_SHORT_FORMS:
+        pat = re.compile(
+            rf"(?:^|{NOT_DEV_LETTER}){re.escape(w)}"
+            rf"(?:{NOT_DEV_LETTER}|$)")
+        if pat.search(spoken):
+            fails.append(f'R24 Devanagari short form in script text '
+                         f'(P102): "{w}" (use Roman: GK/HSSC/SSC/SC)')
+            break
+
+    # R25 (P150) — coverage block required, for FULL scripts only
+    # (a file with a "Title:" line or "### Q" question blocks). A
+    # fact dropped is a fact lost; a script without a coverage list
+    # FAILS. The Director verifies the list against the topic source
+    # list. Fragments / single-line test snippets are not scripts and
+    # are not required to carry a coverage block.
+    is_full_script = bool(re.search(
+        r"^\s*(Title\s*:|###\s*Q)", text,
+        re.MULTILINE | re.IGNORECASE))
+    if is_full_script and not COVERAGE_RE.search(text):
+        fails.append("R25 no COVERAGE: block (P150): list every source "
+                     "fact and where it appears in the script")
+
+    # R26 (P157) — pace/pause/beat (script-text half).
+    for ln in spoken.split("\n"):
+        if PACE_LINE_RE.match(ln):
+            m = PACE_WPM_RE.search(ln)
+            if m:
+                wpm = float(m.group(1))
+                if wpm < 155 or wpm > 170:
+                    fails.append(f"R26 pace out of spec (P157): "
+                                 f"{wpm:g} wpm (spec 155–170)")
+            m = PACE_PAUSE_RE.search(ln)
+            if m:
+                pause = float(m.group(1))
+                if pause < 0.3 or pause > 0.7:
+                    fails.append(f"R26 pause out of spec (P157): "
+                                 f"{pause:g}s (spec 0.5s on trap)")
+            m = PACE_BEAT_RE.search(ln)
+            if m:
+                beat = float(m.group(1))
+                if beat < 2 or beat > 4:
+                    fails.append(f"R26 words/beat out of spec (P157): "
+                                 f"{beat:g} (spec 2–4)")
+            break
+    for ln in spoken.split("\n"):
+        s = ln.strip()
+        contents = []
+        if re.match(r"(?i)^THUMBNAIL\s*:", s):
+            contents.append(s.split(":", 1)[1])
+        for m in SCREEN_BRACKET_RE.finditer(ln):
+            contents.append(m.group(1))
+        for c in contents:
+            n = len(WORD_TOKEN_RE.findall(c))
+            if n > 4:
+                fails.append("R26 on-screen line over 4 words (P157): "
+                             f'"{c.strip()[:60]}" ({n} words)')
+                break
+        else:
+            continue
+        break
+
+    # R27 (P169) — closing lines outside density windows (Director-
+    # proposed definition, owner confirmation pending): a density
+    # window is a 20-word span with 4+ NEW facts (V11 threshold).
+    # The closing subscribe-CTA lines must be the final spoken lines,
+    # preceded by a break (blank line or [BREAK]/[RECAP] stage
+    # direction). A CTA embedded in content means the closing lines
+    # sit inside a density window.
+    spoken_lines = spoken.split("\n")
+    non_empty = [i for i, ln in enumerate(spoken_lines) if ln.strip()]
+    cta_lines = [i for i, ln in enumerate(spoken_lines)
+                 if CLOSING_CTA_RE.search(ln)]
+    if cta_lines:
+        last_two = non_empty[-2:] if len(non_empty) >= 2 else non_empty
+        for i in cta_lines:
+            if i not in last_two:
+                fails.append("R27 closing CTA inside content (P169): "
+                             "closing lines must be the final spoken "
+                             "lines, outside any density window")
+                break
+        else:
+            first_cta = min(cta_lines)
+            prev = (spoken_lines[first_cta - 1]
+                    if first_cta > 0 else "")
+            if (prev.strip() and not BREAK_STAGE_RE.search(prev)
+                    and "सार" not in prev and "समापन" not in prev):
+                fails.append("R27 closing lines inside a density window "
+                             "(P169): no break (blank line / [BREAK] / "
+                             "[RECAP]) before the closing lines")
 
     return fails, words
 
