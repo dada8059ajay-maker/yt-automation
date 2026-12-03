@@ -26,10 +26,40 @@ Rules enforced (all from the board orders):
   R7  Devanagari digits: no ०-९ in spoken lines (P31 / P40).
   R8  Thumbnail entry: every script file must carry a THUMBNAIL: line
       (thumbnails are the backbone — every video gets one).
+  R9  P115 — no thinking time before the answer: no "सोचिए"/"सोचो"/
+      pause-play symbol (⏸/▶/⏯), countdown, or "समय लीजिए" hold in
+      spoken lines (Order 389(a), 390; R25 in the rule-checker).
+  R10 P116 — no spoken option list: no run of 3+ option markers
+      (a)/(b)/(c) in one spoken line. The on-screen tag "[स्क्रीन पर
+      विकल्प, बोले नहीं जाएँगे: ...]" is stripped first; a single
+      "विकल्प (x)" mention is an explanation (Rajveer 22) and is
+      allowed (Order 389(a), 390; R26 in the rule-checker).
+  R11 P117 — no strategy announcement: no "रणनीति"/"strategy"/
+      "स्ट्रैटेजी"/"हमारी योजना"/"हमारा तरीका" in spoken lines —
+      follow the strategy, do not announce it (Order 389(a); R27
+      in the rule-checker).
+  R12 V10 — 23 districts, never 22: no "22 जिल" / "बाईस जिल" in
+      spoken lines (Hansi is the 23rd district, 22 Dec 2025).
+  R13 P75 — banned words: no "बनाम" / "मसौदा" in authored spoken
+      lines (auto-filter: बनाम → और). Quoted PYQ question lines
+      (containing "प्रश्न" + a number) are exempt — PYQ wording is
+      never changed (V9; P21 middle way).
+  R14 P23 — no moral/value conclusion in study videos: no
+      "सिखाता है"/"सिखाती है"/"सीख मिलती है"/"हमें सिखाता"/
+      "हमें सिखाती"/"सिर्फ एक शहर का नाम नहीं" in spoken lines.
+      Facts + causes + self-test only, no "this teaches us".
+  R15 P63 — no emoji in text fields: no emoji characters anywhere
+      in the file (they render as tofu boxes in captions/cards).
+      Visual emoji (beep + funny face signal, P34) is an image,
+      not a text character — this rule is about text only.
+  P118 is R8 (thumbnail). P119 (visuals satisfying) and P120 (flag
+  unapproved scheduled publishes at once) are not script-text checks;
+  they are checklist items in the visual-direction gate and the daily
+  publish check respectively (see gate-build README).
 
 Spoken vs internal notes: everything after a READER NOTES or
 INTERNAL NOTES heading is internal notes and is SKIPPED for the
-spoken-only rules (R4–R7). R1–R3 run over the whole file.
+spoken-only rules (R4–R7, R9–R11). R1–R3, R8 run over the whole file.
 
 Usage:
     python3 kc_text_gate.py <file-or-dir>... [--quiet]
@@ -50,6 +80,32 @@ BANNED_HARYANVI = ["सै", "तै", "अर", "कोन्या"]
 BANNED_PHRASES = ["जैसा छपा", "जैसी छपी", "PYQ key जैसी छपी",
                   "काल्पनिक कहानी", "जैसा किताब में छपा"]
 LEAKED_NOTE = ["शब्द बॉडी में नहीं", "बॉडी में नहीं", "कीं,"]
+# R9 (P115) — thinking-time markers in spoken lines.
+THINK_MARKERS = ["सोचिए", "सोचो", "सोचकर", "सोच कर", "सोच लें",
+                 "सोच लीजिए", "⏸", "▶", "⏯", "उल्टी गिनती",
+                 "countdown", "काउंटडाउन", "समय लीजिए", "समय लें",
+                 "थोड़ा रुकिए"]
+# R10 (P116) — the on-screen options tag is stripped before checking.
+ONSCREEN_TAG_RE = re.compile(r"\[स्क्रीन पर विकल्प, बोले नहीं जाएँगे:[^\]]*\]")
+OPTION_RUN_RE = re.compile(
+    r"\(a\)[^\\n]{0,120}\(b\)[^\\n]{0,120}\(c\)"
+    r"|\(क\)[^\\n]{0,120}\(ख\)[^\\n]{0,120}\(ग\)")
+# R11 (P117) — strategy-announcement words in spoken lines.
+STRATEGY_WORDS = ["रणनीति", "strategy", "स्ट्रैटेजी",
+                  "हमारी योजना", "हमारा तरीका"]
+# R12 (V10) — 23 districts, never 22.
+DISTRICT_22_RE = re.compile(r"22\s*जिल|बाईस\s*जिल")
+# R13 (P75) — banned words (authored lines only; PYQ question lines
+# are exempt — PYQ wording is never changed, V9).
+BANNED_P75 = ["बनाम", "मसौदा"]
+PYQ_LINE_RE = re.compile(r"प्रश्न\s*\d+")
+# R14 (P23) — moral/value-conclusion markers in spoken lines.
+VALUE_MARKERS = ["सिखाता है", "सिखाती है", "सीख मिलती है",
+                 "हमें सिखाता", "हमें सिखाती",
+                 "सिर्फ एक शहर का नाम नहीं"]
+# R15 (P63) — emoji characters anywhere in the file.
+EMOJI_RE = re.compile(
+    r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200d]")
 VOICE_TAG_RE = re.compile(r"\[(happy|whisper)[^\]]*\]")
 BARE_KITAB_RE = re.compile(r"\[किताब\]")
 DEVANAGARI_DIGIT_RE = re.compile(r"[०-९]")
@@ -133,6 +189,54 @@ def check_file(path):
     # R8 — thumbnail entry.
     if not re.search(r"THUMBNAIL\s*:", text, re.IGNORECASE):
         fails.append("R8 no THUMBNAIL: entry in file")
+
+    # R9 (P115) — no thinking time before the answer.
+    for m in THINK_MARKERS:
+        if m in spoken:
+            fails.append(f'R9 thinking-time marker (P115): "{m}"')
+
+    # R10 (P116) — no spoken option list (on-screen tag stripped first).
+    spoken_no_tag = ONSCREEN_TAG_RE.sub("", spoken)
+    for line in spoken_no_tag.split("\n"):
+        if OPTION_RUN_RE.search(line):
+            fails.append("R10 spoken option list (P116): "
+                         "3+ option markers in one line")
+            break
+
+    # R11 (P117) — no strategy announcement.
+    for w in STRATEGY_WORDS:
+        if w in spoken:
+            fails.append(f'R11 strategy announcement (P117): "{w}"')
+
+    # R12 (V10) — 23 districts, never 22.
+    if DISTRICT_22_RE.search(spoken):
+        fails.append('R12 "22 जिले" (V10): Haryana has 23 districts, '
+                     'Hansi is the 23rd (22 Dec 2025)')
+
+    # R13 (P75) — banned words in authored spoken lines. The PYQ
+    # question text (from "प्रश्न N" up to "उत्तर") is stripped first —
+    # PYQ wording is never changed (V9); only authored text is checked.
+    def _strip_pyq_question(line):
+        m = PYQ_LINE_RE.search(line)
+        if not m:
+            return line
+        u = line.find("उत्तर", m.end())
+        return line[:m.start()] + (line[u:] if u >= 0 else "")
+    authored_spoken = [_strip_pyq_question(ln)
+                       for ln in spoken.split("\n")]
+    for w in BANNED_P75:
+        if any(w in ln for ln in authored_spoken):
+            fails.append(f'R13 banned word (P75): "{w}" (use "और")')
+
+    # R14 (P23) — no moral/value conclusion in study videos.
+    for m in VALUE_MARKERS:
+        if m in spoken:
+            fails.append(f'R14 moral/value conclusion (P23): "{m}"')
+
+    # R15 (P63) — no emoji in text fields (tofu boxes).
+    if EMOJI_RE.search(text):
+        fails.append("R15 emoji character(s) in text (P63): "
+                     "renders as tofu box in captions/cards")
 
     return fails, words
 
