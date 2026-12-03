@@ -1,0 +1,3 @@
+GATE TEST FILE — delete after test, do not use in production.
+यह एक गेट परीक्षण है।
+सोचिए, उत्तर क्या है? १२३
