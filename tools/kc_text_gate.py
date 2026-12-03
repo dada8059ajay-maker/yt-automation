@@ -129,6 +129,57 @@ WRONG_FACTS = [
     (re.compile(r"पहले\s*गैर-?कांग्रेसी[^\n]{0,80}(देवीलाल|बंसीलाल)"),
      "R16 wrong fact: पहले गैर-कांग्रेसी CM राव बीरेंद्र सिंह हैं "
      "(24 मार्च 1967, विशाल हरियाणा पार्टी) — देवीलाल/बंसीलाल नहीं"),
+    # Hisar is the FIRST civil airport of Haryana, NOT the only one.
+    # (Report 993, Order 398/399, 3 Dec 2026: New Indian Express 16 Aug
+    # 2018 + Times of India 27 Jul 2021 say "first"; Pinjore + others
+    # exist; Ambala civil enclave exists.)
+    (re.compile(r"इकलौता[^\n]{0,80}(सिविल|नागरिक)\s*हवाई\s*अड्डा"),
+     "R16 wrong fact: हिसार हरियाणा का पहला नागरिक हवाई अड्डा है, "
+     "इकलौता नहीं (पिंजौर + अन्य हैं; अंबाला सिविल एन्क्लेव)"),
+    (re.compile(r"(सिविल|नागरिक)\s*हवाई\s*अड्डा[^\n]{0,80}इकलौता"),
+     "R16 wrong fact: हिसार हरियाणा का पहला नागरिक हवाई अड्डा है, "
+     "इकलौता नहीं (पिंजौर + अन्य हैं; अंबाला सिविल एन्क्लेव)"),
+    # Karoh peak height is 1,467 m, NOT 1,514 m. (Report 993, Order
+    # 398/399, 3 Dec 2026: Wikipedia + HWRA Atlas 2025 + haryana.com
+    # say 1,467; KC scripts Set J Q68, M18 Q68, Script 14 print 1,467;
+    # only Adda247 says 1,514.)
+    (re.compile(r"करोह[^\n]{0,80}1,?514"),
+     "R16 wrong fact: करोह की ऊँचाई 1,467 मीटर है, 1,514 नहीं "
+     "(Wikipedia + HWRA Atlas 2025 + KC book)"),
+    (re.compile(r"1,?514[^\n]{0,80}करोह"),
+     "R16 wrong fact: करोह की ऊँचाई 1,467 मीटर है, 1,514 नहीं "
+     "(Wikipedia + HWRA Atlas 2025 + KC book)"),
+    # Damdama is a reservoir (man-made), NOT a natural lake. (Report
+    # 993, Order 398/399, 3 Dec 2026: Wikipedia Damdama Lake, Type:
+    # reservoir — British stone/earthen dam, 1947.) Keep "सबसे बड़ी झील".
+    (re.compile(r"दमदमा[^\n]{0,60}प्राकृतिक\s*झील"),
+     "R16 wrong fact: दमदमा प्राकृतिक झील नहीं है — यह जलाशय है "
+     "(1947 बाँध); सिर्फ 'सबसे बड़ी झील' कहें"),
+    (re.compile(r"प्राकृतिक\s*झील[^\n]{0,60}दमदमा"),
+     "R16 wrong fact: दमदमा प्राकृतिक झील नहीं है — यह जलाशय है "
+     "(1947 बाँध); सिर्फ 'सबसे बड़ी झील' कहें"),
+    # Tajewala: do NOT call it the first barrage on the Yamuna.
+    # (Report 993, Order 398/399, 3 Dec 2026: 1873 confirmed, but no
+    # source says "first barrage on the Yamuna"; Wikipedia's Yamuna
+    # article carries a conflicting 1832-33 line.) Say "1873 में बना
+    # ताजेवाला बैराज".
+    (re.compile(r"ताजेवाला[^\n]{0,60}पहला\s*बैराज"),
+     "R16 wrong fact: ताजेवाला को 'यमुना पर पहला बैराज' न कहें "
+     "(1873 सही है, 'पहला' का कोई स्रोत नहीं); सिर्फ '1873 में बना "
+     "ताजेवाला बैराज' कहें"),
+    (re.compile(r"पहला\s*बैराज[^\n]{0,60}ताजेवाला"),
+     "R16 wrong fact: ताजेवाला को 'यमुना पर पहला बैराज' न कहें "
+     "(1873 सही है, 'पहला' का कोई स्रोत नहीं); सिर्फ '1873 में बना "
+     "ताजेवाला बैराज' कहें"),
+    # Karnal IS a civil aerodrome — do NOT deny it. (Order 399(c),
+    # 3 Dec 2026: the Q55 trap "करनाल में फ्लाइंग क्लब है, सिविल
+    # हवाई अड्डा नहीं" is wrong.)
+    (re.compile(r"करनाल[^\n]{0,80}सिविल हवाई अड्डा नहीं"),
+     "R16 wrong fact: करनाल में सिविल एयरोड्रम है — 'सिविल हवाई "
+     "अड्डा नहीं' न कहें"),
+    (re.compile(r"सिविल हवाई अड्डा नहीं[^\n]{0,80}करनाल"),
+     "R16 wrong fact: करनाल में सिविल एयरोड्रम है — 'सिविल हवाई "
+     "अड्डा नहीं' न कहें"),
 ]
 VOICE_TAG_RE = re.compile(r"\[(happy|whisper)[^\]]*\]")
 BARE_KITAB_RE = re.compile(r"\[किताब\]")
