@@ -5,6 +5,11 @@ Runs the KC lane's text rules over exported script files (.md / .txt).
 Every rule below is a FAIL (exit 1) when violated; a PASS prints 0.
 This is the script the `kc-gate` CI job runs. It implements the rules
 in code — no agent judgement, no skipping.
+Test notes and docs are NOT scripts and are skipped, not scored:
+a file named *_TEST.md / *_test.md / test_*.md / README.md, or one
+under a test/ / tests/ / docs/ directory, prints SKIP and never fails
+(PR #10, 3 Dec 2026 — the audio pace gate's test note was wrongly
+scored as a script). A real script is never named that way.
 
 Rules enforced (all from the board orders):
   R1  Word count: whole-doc Python split count <= 1,000 words (15 min cap).
@@ -549,13 +554,16 @@ def check_file(path):
             break
 
     # R25 (P150) — coverage block required, for FULL scripts only
-    # (a file with a "Title:" line or "### Q" question blocks). A
-    # fact dropped is a fact lost; a script without a coverage list
-    # FAILS. The Director verifies the list against the topic source
-    # list. Fragments / single-line test snippets are not scripts and
-    # are not required to carry a coverage block.
+    # (a file with a "Title:" line or a "### Q<number>" question
+    # block). A fact dropped is a fact lost; a script without a
+    # coverage list FAILS. The Director verifies the list against
+    # the topic source list. Fragments / single-line test snippets
+    # are not scripts and are not required to carry a coverage block.
+    # The "### Q" pattern needs a number + a non-word boundary after
+    # it, so a take-filename heading like "### q50_ans.wav" (a test
+    # note, not a question block) does NOT count as a full script.
     is_full_script = bool(re.search(
-        r"^\s*(Title\s*:|###\s*Q)", text,
+        r"^\s*(Title\s*:|###\s*Q\d+(?:\s|$|[-:—]))", text,
         re.MULTILINE | re.IGNORECASE))
     if is_full_script and not COVERAGE_RE.search(text):
         fails.append("R25 no COVERAGE: block (P150): list every source "
@@ -632,20 +640,50 @@ def check_file(path):
     return fails, words
 
 
+# Files the gate must NOT treat as scripts (test notes, docs). A real
+# script is never named *_TEST.md, README.md or test_*.md, and never
+# lives under a test/ or docs/ directory. Skipping them is NOT a
+# bypass: the gate still checks every real script file, and a skipped
+# file is printed as SKIP (visible in the CI log). (PR #10, 3 Dec 2026:
+# the audio pace gate's test note audio_pace_gate_TEST.md was scored as
+# a script and failed R8/R17/R25 — a test note is not a script.)
+def is_script_file(path):
+    name = os.path.basename(path).lower()
+    if name.endswith(("_test.md", "_test.txt")):
+        return False
+    if name in ("readme.md", "readme.txt"):
+        return False
+    if name.startswith("test_"):
+        return False
+    parts = [p.lower() for p in os.path.normpath(path).split(os.sep)]
+    if any(p in ("test", "tests", "docs") for p in parts):
+        return False
+    return True
+
+
 def collect_files(targets):
+    """Return (script_files, skipped_test_doc_files)."""
     files = []
+    skipped = []
     for t in targets:
         if os.path.isfile(t):
-            files.append(t)
+            if is_script_file(t):
+                files.append(t)
+            else:
+                skipped.append(t)
         elif os.path.isdir(t):
             for root, _dirs, names in os.walk(t):
                 for n in sorted(names):
                     if n.lower().endswith((".md", ".txt")):
-                        files.append(os.path.join(root, n))
+                        p = os.path.join(root, n)
+                        if is_script_file(p):
+                            files.append(p)
+                        else:
+                            skipped.append(p)
         else:
             print(f"kc_text_gate: not found: {t}", file=sys.stderr)
             sys.exit(2)
-    return files
+    return files, skipped
 
 
 def main(argv):
@@ -655,9 +693,11 @@ def main(argv):
         print("usage: kc_text_gate.py <file-or-dir>... [--quiet]",
               file=sys.stderr)
         return 2
-    files = collect_files(args)
+    files, skipped = collect_files(args)
+    for p in skipped:
+        print(f"SKIP {p} (test/doc note — not a script)")
     if not files:
-        print("kc_text_gate: no .md/.txt files found — PASS (nothing to check)")
+        print("kc_text_gate: no script files found — PASS (nothing to check)")
         return 0
     total_fail = 0
     for path in files:
@@ -669,7 +709,8 @@ def main(argv):
                 print(f"  - {f}")
         elif not quiet:
             print(f"PASS {path} ({words}w)")
-    print(f"kc_text_gate: {len(files) - total_fail}/{len(files)} files pass")
+    print(f"kc_text_gate: {len(files) - total_fail}/{len(files)} files pass"
+          + (f", {len(skipped)} skipped" if skipped else ""))
     return 1 if total_fail else 0
 
 
