@@ -5,6 +5,9 @@ is named), R23 P46 owner name / series count in title/screen,
 R24 P102 Devanagari short forms in script text, R25 P150 COVERAGE
 block required, R26 P157 pace/pause/beat (script-text half),
 R27 P169 closing lines outside density windows.
+Also: the gate SKIPS test notes / docs (*_TEST.md, README.md — PR #10
+fix, 3 Dec 2026) and R25 only counts a "### Q<number>" question block
+(a take-filename heading like "### q50_ans.wav" is not a question block).
 
 Run: python3 test_r21_r27.py
 Exit 0 = all tests pass, 1 = any test fails.
@@ -34,6 +37,54 @@ def run_gate(text):
         return r.returncode, r.stdout + r.stderr
     finally:
         os.unlink(path)
+
+
+def run_gate_named(text, filename):
+    """Write text to a temp dir under the given filename, run the gate.
+
+    Used for the skip tests: the gate decides script vs test/doc note
+    by filename, so the filename itself is part of the test.
+    Returns (exit, stdout).
+    """
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, filename)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    try:
+        r = subprocess.run([sys.executable, GATE, path],
+                           capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout + r.stderr
+    finally:
+        os.unlink(path)
+        os.rmdir(d)
+
+
+# Content that FAILS as a real script (R8 no THUMBNAIL, R17 "--" in
+# "--script", R25 no COVERAGE on a Title: file) — but must be SKIPPED
+# as a test note / README, never scored.
+SKIP_CONTENT = ("Title: Test Note\n\n"
+                "With `--script /tmp/test-script-q50.md` (2 trap lines): "
+                "**PASS**\n")
+
+# (name, filename, text, expect)
+# expect "SKIP" = exit 0 + SKIP in output; "FAIL" = exit 1;
+# a rule id = that rule must fire; None = must PASS.
+NAMED_CASES = [
+    ("skip *_TEST.md note",
+     "audio_pace_gate_TEST.md", SKIP_CONTENT, "SKIP"),
+    ("skip README.md",
+     "README.md", SKIP_CONTENT, "SKIP"),
+    ("no skip for a real script name",
+     "my-script.md", SKIP_CONTENT, "FAIL"),
+    ("R25 take-filename heading is not a question block",
+     "note.md",
+     "THUMBNAIL: हरियाणा GK\n\n### q50_ans.wav — PASS (stable)\nकुछ पाठ।\n",
+     None),
+    ("R25 control: ### Q1: is a question block",
+     "note2.md",
+     "THUMBNAIL: हरियाणा GK\n\n### Q1: सवाल?\nकुछ पाठ।\n",
+     "R25"),
+]
 
 
 CASES = [
@@ -187,6 +238,36 @@ def main():
             else:
                 print(f"pass {name}")
 
+    # Named-file cases (skip + R25 tightening): the filename is the test.
+    for name, filename, text, expect in NAMED_CASES:
+        code, out = run_gate_named(text, filename)
+        if expect == "SKIP":
+            if code != 0 or "SKIP" not in out:
+                print(f"FAIL {name}: expected SKIP exit 0, "
+                      f"got exit {code}\n{out}")
+                failures += 1
+            else:
+                print(f"pass {name}")
+        elif expect == "FAIL":
+            if code == 0 or "FAIL" not in out:
+                print(f"FAIL {name}: expected a FAIL, got exit {code}\n{out}")
+                failures += 1
+            else:
+                print(f"pass {name}")
+        elif expect is None:
+            if code != 0:
+                print(f"FAIL {name}: expected PASS, got exit {code}\n{out}")
+                failures += 1
+            else:
+                print(f"pass {name}")
+        else:
+            if code == 0 or expect not in out:
+                print(f"FAIL {name}: expected {expect} failure, "
+                      f"got exit {code}\n{out}")
+                failures += 1
+            else:
+                print(f"pass {name}")
+
     # Live M03 lines: no R21-R27 failure allowed.
     code, out = run_gate(M03_CLEAN)
     bad = [r for r in ("R21", "R22", "R23", "R24", "R25", "R26", "R27")
@@ -197,7 +278,8 @@ def main():
     else:
         print("pass M03 clean excerpt (no R21-R27 fires)")
 
-    print(f"test_r21_r27: {len(CASES) + 1 - failures}/{len(CASES) + 1} pass")
+    total = len(CASES) + len(NAMED_CASES) + 1
+    print(f"test_r21_r27: {total - failures}/{total} pass")
     return 1 if failures else 0
 
 
