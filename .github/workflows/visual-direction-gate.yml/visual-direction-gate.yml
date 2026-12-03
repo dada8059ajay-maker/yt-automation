@@ -1,0 +1,84 @@
+# Visual Direction Gate — GitHub Actions route (FREE tier)
+# Use when the VM cannot run the check (e.g. after a restart, before reinstall).
+# The video + script + timeline are uploaded as an artifact; the report comes
+# back as an artifact. Same script, same thresholds — no separate logic.
+#
+# Checklist (P115–P120, Order 389/391):
+#   P115 — no thinking time before the answer (no pause/play symbol,
+#   countdown, silent hold, "सोचिए") — checked on the rendered frames.
+#   P116 — an option is spoken only to explain it; never all options.
+#   P117 — follow the strategy, do not announce it.
+#   P118 — thumbnail mandatory on every video (publish gate verifies
+#   the real thumbnail, not just the script entry).
+#   P119 — VISUALS MUST BE SATISFYING: visual direction is the
+#   Director's job start to end, derived from the visual books +
+#   rule book, without asking the owner. A frame that is not
+#   satisfying FAILS this gate.
+#   P120 — owner does no daily fixing: any unapproved scheduled
+#   publish is flagged the moment it is found (see daily publish check).
+#
+# Code checks in voice-text-check.py (3 Dec 2026):
+#   P31 — Devanagari digits on screen (FAIL).
+#   P40 — rendered-text check in code: Devanagari short forms
+#   (जीके, एचएसएससी, एसएससी, एससी, पीवाईक्यू, सीईटी) and Hindi
+#   number-words 11–99 (चौवन etc.) on screen (FAIL).
+#   P45 — black background (mean brightness; WARN, rough proxy).
+#   P47 — voice-vs-screen sync per take (FAIL if stale > 30%).
+#   P24 — frozen screen > 30 s (FAIL).
+#
+# Place this file at .github/workflows/visual-direction-gate.yml in the repo
+# that holds the video (or any repo — it takes the inputs as artifacts).
+name: visual-direction-gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: "Video file name inside the uploaded 'vdg-input' artifact"
+        required: true
+        default: "video.mp4"
+      script:
+        description: "Script JSON file name inside the artifact"
+        required: true
+        default: "lines.json"
+      timeline:
+        description: "Take timeline file name inside the artifact (empty = skip per-take sync)"
+        required: false
+        default: "takes.txt"
+      model:
+        description: "Whisper model (tiny/base/small/medium)"
+        required: false
+        default: "small"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vdg-input
+          path: input
+      - name: Install system deps (ffmpeg + Tesseract hin/eng)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-hin tesseract-ocr-eng
+      - name: Install Python deps
+        run: |
+          python3 -m venv vdg-venv
+          vdg-venv/bin/pip install -q faster-whisper pillow
+      - name: Run the gate
+        run: |
+          TL=""
+          [ -n "${{ inputs.timeline }}" ] && [ -f "input/${{ inputs.timeline }}" ] && TL="--timeline input/${{ inputs.timeline }}"
+          vdg-venv/bin/python gate-build/visual-direction-gate/voice-text-check.py \
+            --video "input/${{ inputs.video }}" \
+            --script "input/${{ inputs.script }}" $TL \
+            --model "${{ inputs.model }}" --frame-step 5 \
+            --out report || echo "GATE-FAIL-EXIT=$?"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vdg-report
+          path: |
+            report.json
+            report.md
