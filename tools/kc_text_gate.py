@@ -52,6 +52,14 @@ Rules enforced (all from the board orders):
       in the file (they render as tofu boxes in captions/cards).
       Visual emoji (beep + funny face signal, P34) is an image,
       not a text character — this rule is about text only.
+  R16 PERMANENT FACT FIX (3 Dec 2026, Order 398) — known-wrong-facts
+      blocklist: a line that names देवीलाल or बंसीलाल as the first
+      non-Congress CM of Haryana FAILS. The correct fact is Rao
+      Birender Singh, 24 March 1967, Vishal Haryana Party (verified
+      The Hindu / Wikipedia / Testbook — the owner caught the error
+      himself, 3 Dec 11:27 IST). Every wrong fact the Director
+      verifies becomes a new R16 entry, so the same mistake can
+      never pass the gate again.
   P118 is R8 (thumbnail). P119 (visuals satisfying) and P120 (flag
   unapproved scheduled publishes at once) are not script-text checks;
   they are checklist items in the visual-direction gate and the daily
@@ -106,6 +114,22 @@ VALUE_MARKERS = ["सिखाता है", "सिखाती है", "स�
 # R15 (P63) — emoji characters anywhere in the file.
 EMOJI_RE = re.compile(
     r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200d]")
+# R16 (PERMANENT FACT FIX) — known-wrong-facts blocklist. Each entry is
+# (regex, correction). A match in ANY spoken line FAILS the gate.
+# Entries are added by the Director whenever a wrong fact is verified
+# (KC book + internet) — the gate then blocks that mistake forever.
+WRONG_FACTS = [
+    # First non-Congress CM of Haryana is Rao Birender Singh
+    # (24 March 1967, Vishal Haryana Party) — NOT Devi Lal (1977,
+    # Janata Party) and NOT Bansi Lal (1968, Congress). Owner caught
+    # this in M03 Q6/Q7, 3 Dec 2026 11:27 IST.
+    (re.compile(r"(देवीलाल|बंसीलाल)[^\n]{0,80}पहले\s*गैर-?कांग्रेसी"),
+     "R16 wrong fact: पहले गैर-कांग्रेसी CM राव बीरेंद्र सिंह हैं "
+     "(24 मार्च 1967, विशाल हरियाणा पार्टी) — देवीलाल/बंसीलाल नहीं"),
+    (re.compile(r"पहले\s*गैर-?कांग्रेसी[^\n]{0,80}(देवीलाल|बंसीलाल)"),
+     "R16 wrong fact: पहले गैर-कांग्रेसी CM राव बीरेंद्र सिंह हैं "
+     "(24 मार्च 1967, विशाल हरियाणा पार्टी) — देवीलाल/बंसीलाल नहीं"),
+]
 VOICE_TAG_RE = re.compile(r"\[(happy|whisper)[^\]]*\]")
 BARE_KITAB_RE = re.compile(r"\[किताब\]")
 DEVANAGARI_DIGIT_RE = re.compile(r"[०-९]")
@@ -237,6 +261,13 @@ def check_file(path):
     if EMOJI_RE.search(text):
         fails.append("R15 emoji character(s) in text (P63): "
                      "renders as tofu box in captions/cards")
+
+    # R16 (PERMANENT FACT FIX) — known-wrong-facts blocklist. Every
+    # verified wrong fact is an entry here; the gate blocks it forever.
+    for pat, msg in WRONG_FACTS:
+        if pat.search(spoken):
+            fails.append(msg)
+            break
 
     return fails, words
 
