@@ -37,12 +37,12 @@ jobs:
           cat hssc_engine/out/boli-video.mp4.part* > hssc_engine/out/boli-video.mp4
           ls -la hssc_engine/out/
           [ $(stat -c%s hssc_engine/out/boli-video.mp4) -eq 42842687 ] || { echo "size mismatch"; exit 1; }
-                - name:Reassemble M03 video packets
-                        if: inputs.video == 'hssc_engine/out/m03-master.mp4'
-                                run: |
-                                          cat hssc_engine/out/m03-master.mp4.part* > hssc_engine/out/m03-master.mp4
-                                                    ls -la hssc_engine/out/
-                                                              [ $(stat -c%s hssc_engine/out/m03-master.mp4) -eq 46102535 ] || { echo "size mismatch"; exit 1; }
+      - name: Reassemble M03 video packets
+        if: inputs.video == 'hssc_engine/out/m03-master.mp4'
+        run: |
+          cat hssc_engine/out/m03-master.mp4.part* > hssc_engine/out/m03-master.mp4
+          ls -la hssc_engine/out/
+          [ $(stat -c%s hssc_engine/out/m03-master.mp4) -eq 46102535 ] || { echo "size mismatch"; exit 1; }
       - name: Upload to YouTube (@haryanagkji)
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
