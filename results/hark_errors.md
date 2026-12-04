@@ -1,0 +1,1 @@
+2026-12-04: push to main rejected (GH013: required status check kc-gate). kahani_long_20261204 (28 scenes+set.json) saved on branch kahani-long-20261204; main not updated, gold-drain dispatched but finds nothing.
