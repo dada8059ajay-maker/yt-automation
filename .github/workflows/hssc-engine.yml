@@ -42,7 +42,7 @@ jobs:
         run: |
           cat hssc_engine/out/m03-master.mp4.part* > hssc_engine/out/m03-master.mp4
           ls -la hssc_engine/out/
-          [ $(stat -c%s hssc_engine/out/m03-master.mp4) -eq 65843485 ] || { echo "size mismatch"; exit 1; }
+          [ $(stat -c%s hssc_engine/out/m03-master.mp4) -eq 44859999 ] || { echo "size mismatch"; exit 1; }
       - name: Upload to YouTube (@haryanagkji)
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
