@@ -33,7 +33,7 @@ for ch in ("raat", "kahani"):
         sched = [v for v in vs if v["status"]["privacyStatus"] == "private" and v["status"].get("publishAt")]
         live.sort(key=lambda v: v["snippet"]["publishedAt"]); sched.sort(key=lambda v: v["status"]["publishAt"])
         keep = (live or sched or [None])[0]
-        kill = [v for v in live + sched if v is not keep]
+        kill = [v for v in sched + live if v is not keep]
         print(f"DUP x{len(vs)} keep={keep['id'] if keep else '-'} privatize={len(kill)} | {title[:70]}")
         for v in kill:
             st = v["status"]; body = {"id": v["id"], "status": {"privacyStatus": "private"}}
