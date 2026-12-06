@@ -1,0 +1,18 @@
+name: yt-dedupe (emergency)
+on:
+  push:
+    branches: [fix-dedupe-20261206]
+    paths: [tools/yt_dedupe.py, .github/workflows/yt-dedupe.yml, tools/dedupe_mode.txt]
+permissions:
+  contents: read
+jobs:
+  dedupe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: DRY=$(cat tools/dedupe_mode.txt) python3 tools/yt_dedupe.py
+        env:
+          CID: ${{ secrets.YT_CLIENT_ID }}
+          CSEC: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_RAAT: ${{ secrets.YT_REFRESH_RAAT }}
+          YT_REFRESH_KAHANI: ${{ secrets.YT_REFRESH_KAHANI }}
