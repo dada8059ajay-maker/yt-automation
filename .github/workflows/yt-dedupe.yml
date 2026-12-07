@@ -2,7 +2,7 @@ name: yt-dedupe (emergency)
 on:
   push:
     branches: [fix-dedupe-20261206]
-    paths: [tools/yt_dedupe.py, .github/workflows/yt-dedupe.yml, tools/dedupe_mode.txt]
+    paths: [tools/dedupe_run.txt, tools/yt_dedupe.py, .github/workflows/yt-dedupe.yml, tools/dedupe_mode.txt]
 permissions:
   contents: read
 jobs:
