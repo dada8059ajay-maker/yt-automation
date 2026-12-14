@@ -9,7 +9,7 @@ on:
         required: false
         default: ""
       channel:
-        description: "kahani, raat, hssc or indonesian"
+        description: "kahani, raat, hssc, indonesian or horror"
         required: true
         default: "raat"
 permissions:
@@ -37,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
           CH: ${{ inputs.channel }}
         run: |
-          case "$CH" in kahani|raat|hssc|indonesian) ;; *) echo "::error::channel must be kahani, raat, hssc or indonesian"; exit 1;; esac
+          case "$CH" in kahani|raat|hssc|indonesian|horror) ;; *) echo "::error::channel must be kahani, raat, hssc, indonesian or horror"; exit 1;; esac
           [ -n "$GH_TOKEN" ] || { echo "::error::BLOCKED add repo secret GH_PAT first"; exit 1; }
           RT=$(python3 - <<'PY'
           import os,json,urllib.request,urllib.parse,sys
