@@ -43,6 +43,12 @@ jobs:
           cat hssc_engine/out/m03-master.mp4.part* > hssc_engine/out/m03-master.mp4
           ls -la hssc_engine/out/
           [ $(stat -c%s hssc_engine/out/m03-master.mp4) -eq 44859999 ] || { echo "size mismatch"; exit 1; }
+      - name: Reassemble lok-devta video packets
+        if: inputs.video == 'hssc_engine/out/lok-devta-upload.mp4'
+        run: |
+          cat hssc_engine/out/lok-devta-part00 hssc_engine/out/lok-devta-part01 hssc_engine/out/lok-devta-part02 hssc_engine/out/lok-devta-part03 hssc_engine/out/lok-devta-part04 hssc_engine/out/lok-devta-part05 hssc_engine/out/lok-devta-part06 > hssc_engine/out/lok-devta-upload.mp4
+          ls -la hssc_engine/out/
+          [ $(stat -c%s hssc_engine/out/lok-devta-upload.mp4) -eq 101501657 ] || { echo "size mismatch"; exit 1; }
       - name: Upload to YouTube (@haryanagkji)
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
