@@ -1,0 +1,76 @@
+name: drive-schedule
+on:
+  workflow_dispatch:
+    inputs:
+      channel: {description: "secret suffix e.g. POLITICAL", required: true, default: "POLITICAL"}
+      drive_video_id: {description: "Drive video file id", required: true}
+      drive_thumb_id: {description: "Drive thumbnail file id", required: true}
+      title: {description: "video title", required: true}
+      description: {description: "video description", required: true}
+      tags: {description: "comma tags", required: false, default: ""}
+      dup_keyword: {description: "duplicate title keyword", required: true}
+      publish_at: {description: "RFC3339 UTC e.g. 2026-12-20T15:30:00Z", required: true}
+permissions:
+  contents: read
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Duplicate check, download, schedule upload, thumbnail
+        env:
+          CID: ${{ secrets.YT_CLIENT_ID }}
+          CSEC: ${{ secrets.YT_CLIENT_SECRET }}
+          RT: ${{ secrets[format('YT_REFRESH_{0}', inputs.channel)] }}
+          VID: ${{ inputs.drive_video_id }}
+          TID: ${{ inputs.drive_thumb_id }}
+          TITLE: ${{ inputs.title }}
+          DESC: ${{ inputs.description }}
+          TAGS: ${{ inputs.tags }}
+          PUB: ${{ inputs.publish_at }}
+          DUPK: ${{ inputs.dup_keyword }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.parse,sys
+          def req(url,data=None,headers=None,method=None):
+              r=urllib.request.Request(url,data=data,headers=headers or {},method=method)
+              try:
+                  with urllib.request.urlopen(r) as x: return x.status,x.headers,x.read()
+              except urllib.error.HTTPError as e:
+                  print("HTTP",e.code,e.read()[:500]); sys.exit(1)
+          if not os.environ.get("RT"): print("::error::refresh token secret missing"); sys.exit(1)
+          d=urllib.parse.urlencode({"client_id":os.environ["CID"],"client_secret":os.environ["CSEC"],"refresh_token":os.environ["RT"],"grant_type":"refresh_token"}).encode()
+          _,_,b=req("https://oauth2.googleapis.com/token",d)
+          AT=json.loads(b)["access_token"]; H={"Authorization":"Bearer "+AT}
+          _,_,b=req("https://www.googleapis.com/youtube/v3/channels?part=snippet,contentDetails&mine=true",headers=H)
+          ch=json.loads(b)["items"][0]; print("CHANNEL",ch["snippet"]["title"],ch["id"])
+          up=ch["contentDetails"]["relatedPlaylists"]["uploads"]; page=""
+          while True:
+              u="https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId="+up+("&pageToken="+page if page else "")
+              _,_,b=req(u,headers=H); j=json.loads(b)
+              for it in j.get("items",[]):
+                  if os.environ["DUPK"] in it["snippet"]["title"]:
+                      print("DUPLICATE_VIDEO_ID",it["snippet"]["resourceId"]["videoId"]); sys.exit(0)
+              page=j.get("nextPageToken","")
+              if not page: break
+          def dl(fid,out):
+              u="https://drive.usercontent.google.com/download?id="+fid+"&export=download&confirm=t"
+              urllib.request.urlretrieve(u,out); print(out,os.path.getsize(out))
+          dl(os.environ["VID"],"video.mp4"); dl(os.environ["TID"],"thumb.png")
+          meta={"snippet":{"title":os.environ["TITLE"],"description":os.environ["DESC"],"tags":[t.strip() for t in os.environ["TAGS"].split(",") if t.strip()],"categoryId":"27","defaultLanguage":"hi"},"status":{"privacyStatus":"private","publishAt":os.environ["PUB"],"selfDeclaredMadeForKids":False}}
+          size=os.path.getsize("video.mp4")
+          hh=dict(H); hh.update({"Content-Type":"application/json","X-Upload-Content-Type":"video/mp4","X-Upload-Content-Length":str(size)})
+          _,hd,_=req("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",json.dumps(meta).encode(),hh,"POST")
+          loc=hd["Location"]
+          with open("video.mp4","rb") as f: data=f.read()
+          _,_,b=req(loc,data,{"Content-Type":"video/mp4"},"PUT")
+          vid=json.loads(b)["id"]; print("VIDEO_ID",vid)
+          with open("thumb.png","rb") as f: td=f.read()
+          hh=dict(H); hh["Content-Type"]="image/png"
+          s,_,b=req("https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId="+vid,td,hh,"POST")
+          print("THUMBNAIL_SET",s)
+          _,_,b=req("https://www.googleapis.com/youtube/v3/videos?part=status,snippet&id="+vid,headers=H)
+          v=json.loads(b)["items"][0]; print("VERIFY",v["snippet"]["title"],v["status"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write(f"VIDEO_ID {vid}\nPUBLISH_AT {os.environ['PUB']}\nTHUMBNAIL_SET {s}\nSTATUS {v['status']}\n")
+          PY
