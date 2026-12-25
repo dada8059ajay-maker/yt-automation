@@ -1,0 +1,802 @@
+[
+  {
+    "id": "sci-001",
+    "exam": "HSSC CET Group C (5 Nov 2022 Shift 1)",
+    "year": 2022,
+    "subject": "science",
+    "question_hi": "उस पौध समूह का क्या नाम है, जिसके पौधे नग्नबीजी होते हैं और बहुवर्षी, सदाबहार तथा काष्ठीय होते हैं ?",
+    "options_hi": [
+      "जिम्नोस्पर्म",
+      "एंजियोस्पर्म",
+      "टेरिडोफाइटा",
+      "ब्रायोफाइटा"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "जिम्नोस्पर्म (अनावृतबीजी) पौधों के बीज नग्न होते हैं; ये प्रायः सदाबहार व काष्ठीय होते हैं।",
+    "source_url": "https://www.studyfry.com/haryana-cet-exam-paper-5-november-2022-shift-1-answer-key"
+  },
+  {
+    "id": "sci-002",
+    "exam": "HSSC CET Group C (5 Nov 2022 Shift 1)",
+    "year": 2022,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन-सा सही क्रम है ?",
+    "options_hi": [
+      "किलोबाइट > पिटाबाइट > योटाबाइट > मेगाबाइट",
+      "मेगाबाइट > किलोबाइट > टैराबाइट > गिगाबाइट",
+      "एक्साबाइट > पिटाबाइट > टेराबाइट > गिगाबाइट",
+      "पिटाबाइट > ज़ेटाबाइट > गिगाबाइट > टैराबाइट"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "बड़े से छोटे क्रम में: एक्साबाइट > पेटाबाइट > टेराबाइट > गीगाबाइट।",
+    "source_url": "https://www.studyfry.com/haryana-cet-exam-paper-5-november-2022-shift-1-answer-key"
+  },
+  {
+    "id": "sci-003",
+    "exam": "HSSC CET Group C (5 Nov 2022 Shift 2)",
+    "year": 2022,
+    "subject": "science",
+    "question_hi": "उस नेटवर्किंग टोपोलॉजी को क्या कहेंगे जहाँ हर एक संवाद उपकरण एक केंद्रीय नोड से जुड़ा होता है ?",
+    "options_hi": [
+      "मेश टोपोलॉजी",
+      "स्टार टोपोलॉजी",
+      "बस टोपोलॉजी",
+      "रिंग टोपोलॉजी"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "स्टार टोपोलॉजी में हर उपकरण एक केंद्रीय नोड (हब/स्विच) से जुड़ता है।",
+    "source_url": "https://theexampillar.com/hssc-cet-common-eligibility-test-exam-05-nov-2022-second-shift-answer-key/2/"
+  },
+  {
+    "id": "sci-004",
+    "exam": "HSSC CET Group C (6 Nov 2022 Shift 1)",
+    "year": 2022,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से किस विकल्प में दिए गए सभी उपकरण कंप्यूटर से सूचना प्राप्त करने (आउटपुट) के काम आते हैं ?",
+    "options_hi": [
+      "लेज़र प्रिंटर, इंकजेट प्रिंटर, स्कैनर",
+      "एल ई डी डिस्प्ले मॉनीटर, इंकजेट प्रिंटर, प्लॉटर",
+      "फ्लैट पैनल डिस्प्ले, प्लॉटर, बारकोड स्कैनर",
+      "लेज़र प्रिंटर, ऑप्टिकल केरेक्टर रीडर, प्लॉटर"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "मॉनिटर, इंकजेट प्रिंटर और प्लॉटर तीनों आउटपुट उपकरण हैं; स्कैनर/OCR इनपुट हैं।",
+    "source_url": "https://www.studyfry.com/haryana-cet-exam-paper-6-november-2022-shift-1-answer-key"
+  },
+  {
+    "id": "sci-005",
+    "exam": "HSSC CET Group C (6 Nov 2022 Shift 2)",
+    "year": 2022,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन-सी धातु मध्यम अभिक्रियाशील धातु है ?",
+    "options_hi": [
+      "पोटैशियम (K)",
+      "आयरन (Fe)",
+      "कैल्शियम (Ca)",
+      "ऐलुमिनियम (Al)"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "सक्रियता श्रेणी में आयरन मध्यम अभिक्रियाशील धातु है; K, Ca, Al अधिक सक्रिय हैं।",
+    "source_url": "https://theexampillar.com/hssc-cet-common-eligibility-test-exam-06-nov-2022-second-shift-answer-key/"
+  },
+  {
+    "id": "sci-006",
+    "exam": "HSSC CET Group C (5 Nov 2022 Shift 1)",
+    "year": 2022,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से किस प्लास्टिक का प्रयोग बिजली के स्विच बनाने के लिए किया जाता है ?",
+    "options_hi": [
+      "पॉलिथीन",
+      "पी वी सी",
+      "बैकेलाइट",
+      "टेफ्लॉन"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "बैकेलाइट ऊष्मा व विद्युत का कुचालक थर्मोसेटिंग प्लास्टिक है, इसलिए स्विच में प्रयोग होता है।",
+    "source_url": "https://www.studyfry.com/haryana-cet-exam-paper-5-november-2022-shift-1-answer-key"
+  },
+  {
+    "id": "sci-007",
+    "exam": "HSSC CET Group C Mains (Group 57) (18 Aug 2024)",
+    "year": 2024,
+    "subject": "science",
+    "question_hi": "जैसे-जैसे हम भूमध्य रेखा से ध्रुवों पर जाते हैं, g का मान",
+    "options_hi": [
+      "समान रहता है",
+      "घटता है",
+      "45° के अक्षांश तक घटता है",
+      "बढ़ता है"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "पृथ्वी ध्रुवों पर चपटी है, इसलिए भूमध्य रेखा से ध्रुवों की ओर जाने पर g का मान बढ़ता है।",
+    "source_url": "https://theexampillar.com/hssc-group-c-57-cet-exam-paper-18-august-2024-official-answer-key/5/"
+  },
+  {
+    "id": "sci-008",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "यदि किसी व्यक्ति का वृक्क काम करना बंद कर दे, तो उसके रक्त को कृत्रिम वृक्क द्वारा फिल्टर किया जाता है, अन्यथा वह जीवित नहीं रह सकता। यह प्रक्रिया कहलाती है :",
+    "options_hi": [
+      "उत्सर्जन",
+      "डायलिसिस",
+      "प्रस्वेदन",
+      "निष्कासन"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "गुर्दे काम न करने पर कृत्रिम वृक्क से रक्त साफ करना डायलिसिस कहलाता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-009",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन-सा स्थलीय प्राकृतितवास नहीं है ?",
+    "options_hi": [
+      "तालाब",
+      "मरुस्थल",
+      "वर्षा वन",
+      "घास के मैदान"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "तालाब जलीय आवास है; मरुस्थल, वर्षा वन और घास के मैदान स्थलीय आवास हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-010",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "द्रव्यमान की एस.आई. इकाई क्या है ?",
+    "options_hi": [
+      "ग्राम",
+      "किलोग्राम",
+      "पाउंड",
+      "आउंस"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "द्रव्यमान की SI इकाई किलोग्राम है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-011",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित को सुमेलित करें : \n(I) (II) \n(A) पत्रदल (I) कमज़ोर तना \n(B) पंखुड़ी (II) अंडाशय \n(C) स्त्रीकेसर (III) पत्ती \n(D) विसर्पी लता (IV) पुष्प",
+    "options_hi": [
+      "(A) – (III), (B) – (IV), (C) – (II), (D) – (I)",
+      "(A) – (III), (B) – (II), (C) – (I), (D) – (IV)",
+      "(A) – (IV), (B) – (II), (C) – (III), (D) – (I)",
+      "(A) – (II), (B) – (III), (C) – (IV), (D) – (I)"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "पत्रदल-पत्ती, पंखुड़ी-पुष्प, स्त्रीकेसर-अंडाशय, विसर्पी लता-कमज़ोर तना।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-012",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "________ की कमी के कारण बेरी-बेरी बीमारी होती है।",
+    "options_hi": [
+      "विटामिन A",
+      "विटामिन B1",
+      "विटामिन C",
+      "विटामिन D"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "बेरी-बेरी विटामिन B1 (थायमिन) की कमी से होता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-013",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "हेपटाइटिस ‘A’ बीमारी का कारण है :",
+    "options_hi": [
+      "जीवाणु",
+      "विषाणु",
+      "कवक",
+      "प्रोटोजोआ"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "हेपेटाइटिस A एक विषाणु (वायरस) से होता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-014",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "भू कृमि अपने ________ से श्वास लेते हैं।",
+    "options_hi": [
+      "फेफड़ों",
+      "श्वासनलियों",
+      "गलफड़ों",
+      "त्वचा"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "केंचुए (भू-कृमि) अपनी नम त्वचा से श्वास लेते हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-015",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से किसके उत्पादन में यीस्ट का प्रयोग किया जाता है ?",
+    "options_hi": [
+      "चीनी",
+      "ऑक्सीजन",
+      "अल्कोहल",
+      "हाईड्रोक्लोरिक अम्ल"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "यीस्ट किण्वन द्वारा शर्करा को अल्कोहल में बदलता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-016",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "धातुओं का वह गुणधर्म क्या कहलाता है जिससे धातुओं को पीटकर पतले पत्तर बनाए जाते हैं ?",
+    "options_hi": [
+      "चालकता",
+      "प्रतिक्रिया क्षमता",
+      "तन्यता",
+      "कुट्टनीयता"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "धातुओं को पीटकर पतली चादर बनाने का गुण आघातवर्ध्यता (कुट्टनीयता) है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-1/2"
+  },
+  {
+    "id": "sci-017",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "वे पदार्थ जो लाल लिटमस को नीले रंग में बदल देते हैं, वे प्रकृतितः ________ होते हैं।",
+    "options_hi": [
+      "उदासीन",
+      "अम्लीय या क्षारीय",
+      "अम्लीय",
+      "क्षारीय"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "क्षारीय पदार्थ लाल लिटमस को नीला कर देते हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-018",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "मनुष्य के शरीर का सामान्य तापमान होता है:",
+    "options_hi": [
+      "98.4°C",
+      "98°C",
+      "35°C",
+      "37°C"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "मनुष्य का सामान्य शरीर तापमान लगभग 37°C (98.6°F) होता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-019",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन रक्त के थक्के बनाने में सहायता करता है ?",
+    "options_hi": [
+      "प्लेट्लेट्स",
+      "सफेद रक्त कोशिकाएँ",
+      "हिमोग्लोबिन",
+      "लाल रक्त कणिकाएँ"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "प्लेटलेट्स रक्त का थक्का बनाने में मदद करती हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-020",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "संचारी रोगों का सबसे आम वाहक कौन है?",
+    "options_hi": [
+      "व्याध – पतंग",
+      "चींटी",
+      "घरेलू मक्खी",
+      "फलमक्खी"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "घरेलू मक्खी हैजा, टाइफाइड जैसे संचारी रोगों की सबसे आम वाहक है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-021",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "वे प्रजातियाँ जो एक विशेष क्षेत्र में ही पाई जाती हैं उन्हें ________ कहते है।",
+    "options_hi": [
+      "संकटापन्न",
+      "स्थानिक",
+      "दुर्लभ",
+      "विलुप्त"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "किसी एक क्षेत्र में ही पाई जाने वाली प्रजातियाँ स्थानिक (एंडेमिक) कहलाती हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-022",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखत में से अधातु का चयन करें:",
+    "options_hi": [
+      "लोहा",
+      "सोडियम",
+      "सल्फर",
+      "तांबा"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "सल्फर अधातु है; लोहा, सोडियम और तांबा धातुएँ हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-023",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "कालम I में दिए गए मदों को कालम II में दिए गए मदों – के साथ सुमेलित करें : – \nI (पाचन अंग) – II (प्रक्रिया ) \n(A) छोटी आँत (I) भोजन चबाना \n(B) बड़ी आँत (II) भोजन का विलोडन \n(C) उदर (III) भोजन का अवशोषण \n(D) मुँह (IV) मल का बनना \nसही विकल्प चुनिए :",
+    "options_hi": [
+      "(A)-(III), (B)-(IV), (C)-(I), (D)-(II)",
+      "(A) (III), (B)-(TV), (C)-(II), (D)-(I)",
+      "(A)-(IV), (B)-(III), (C)-(I), (D) – (II)",
+      "(A)-(IV), (B)-(I), (C)-(III), (D)-(II)"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "छोटी आँत-अवशोषण, बड़ी आँत-मल बनना, आमाशय-विलोडन, मुँह-चबाना।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-024",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन-सा उष्मा का सबसे उत्तम चालक है ?",
+    "options_hi": [
+      "चाँदी",
+      "अलुमीनियम",
+      "काष्ठ",
+      "किरोसीन"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "चाँदी ऊष्मा और विद्युत की सबसे उत्तम चालक धातु है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-025",
+    "exam": "HSSC CET Group D (21 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "रतौंधी ________ की कमी के कारण होती है।",
+    "options_hi": [
+      "विटामिन C",
+      "विटामिन D",
+      "विटामिन A",
+      "विटामिन B"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "रतौंधी विटामिन A की कमी से होती है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-21-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-026",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में I और II को सुमेलित करें :  \nI – II  \nजीव का नाम – श्वसन अंग  \nA. मनुष्य. I. श्वास नली  \nB. केंचुआ II. फेफड़े  \nC. कीट III. गिल्स (क्लोम ) \nD. मछली IV. त्वचा",
+    "options_hi": [
+      "A-III, B-I, C-II, D-IV",
+      "A-III, B-I, C-IV, D-II",
+      "A-III, B-II, C-IV, D-I",
+      "A-II, B-IV, C-I, D-III"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "मनुष्य-फेफड़े, केंचुआ-त्वचा, कीट-श्वास नली, मछली-गिल्स।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-027",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "मृदा को ढीला करने और पलटने की प्रक्रिया कहलाती है",
+    "options_hi": [
+      "बुवाई",
+      "कटाई",
+      "निष्पावन",
+      "जुताई"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "मिट्टी को ढीला करने और पलटने को जुताई कहते हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-028",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "कौन सा खाद्य पदार्थ आयोडीन के साथ नीला-काला रंग देता है ?",
+    "options_hi": [
+      "स्टार्च",
+      "खनिज पदार्थ",
+      "प्रोटीन",
+      "वसा"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "स्टार्च आयोडीन के साथ नीला-काला रंग देता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-029",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "आंत्रज्वर (टाइफाइड) किससे होता है ?",
+    "options_hi": [
+      "जीवाणु",
+      "विषाणु",
+      "प्रोटोजोआ",
+      "कवक"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "टाइफाइड साल्मोनेला टाइफी नामक जीवाणु से होता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-030",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन-सी संघनन प्रक्रिया है ?",
+    "options_hi": [
+      "पेट्रोल का वाष्पीकरण",
+      "निधारकर जल से बालू अलग करना",
+      "जलवाष्प का द्रव अवस्था में परिवर्तन",
+      "जल का वाष्प में परिवर्तन"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "जलवाष्प का द्रव में बदलना संघनन है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-031",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "बड़े स्तर पर अनाज का भंडारण किसमें किया जाता है ?",
+    "options_hi": [
+      "सिलोज व धान्यागारों में",
+      "जूट के बोरों में",
+      "जूट के बोरों में और धातु की बनी धानियों में",
+      "धातु की बनी धानियों में"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "बड़े पैमाने पर अनाज सिलो और धान्यागारों (गोदामों) में रखा जाता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-032",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित को सुमेलित करें :  \nस्तम्भ – I स्तम्भ – II  \nजीव का नाम – गति \nA. सांप I. तैरना  \nB. मछली II. रेंगना \nC. पक्षी III. चलना \nD. गाय IV. उड़ना",
+    "options_hi": [
+      "A-II, B-III, C-I, D-IV",
+      "A-III, B-II, C-IV, D-I",
+      "A-II, B-I, C-IV. D-III",
+      "A-I, B- IV, C-III, D-II"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "साँप-रेंगना, मछली-तैरना, पक्षी-उड़ना, गाय-चलना।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-033",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "गाढ़े रंग की वस्तुएँ हल्के रंग की वस्तुओं की तुलना में ____ ऊष्मा अवशोषित करती हैं।",
+    "options_hi": [
+      "कम",
+      "समान",
+      "काफी कम",
+      "अधिक"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "गहरे रंग की वस्तुएँ हल्के रंग की तुलना में अधिक ऊष्मा सोखती हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-034",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "मनुष्य की सामान्य आँख की न्यूनतम स्पष्टतम दूरी क्या है ?",
+    "options_hi": [
+      "50 सेमी",
+      "30 सेमी",
+      "40 सेमी",
+      "25 सेमी"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "सामान्य आँख की स्पष्ट दृष्टि की न्यूनतम दूरी 25 से.मी. है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-035",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "रोगाणु ऐसे सूक्ष्मजीव हैं जो :",
+    "options_hi": [
+      "रोग पैदा करते हैं ।",
+      "चमड़े के सामान को खराब कर देते हैं ।",
+      "खड़ी फसलों को खराब कर देते हैं।",
+      "भोजन खराब कर देते हैं।"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "रोगाणु (पैथोजन) वे सूक्ष्मजीव हैं जो रोग पैदा करते हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-036",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "एनोडीकरण निम्नलिखित में से किसके ऑक्साइड की मोटी परत बनाने की प्रक्रिया है ?",
+    "options_hi": [
+      "चाँदी",
+      "एल्युमिनियम",
+      "स्वर्ण",
+      "ताँबा"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "एनोडीकरण से एल्युमिनियम पर ऑक्साइड की मोटी सुरक्षा परत बनाई जाती है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1"
+  },
+  {
+    "id": "sci-037",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 1)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "कौन – सा पक्षी अपना घोंसला नहीं बनाता है ?",
+    "options_hi": [
+      "भारतीय राविन",
+      "कोयल",
+      "दरजिन चिड़िया",
+      "बया चिड़िया"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "कोयल अपना घोंसला नहीं बनाती, अंडे कौवे के घोंसले में देती है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-1/6"
+  },
+  {
+    "id": "sci-038",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "सक्रिय जीव (लिविंग आर्गेनिज्म) के संसार को कहा जाता है:",
+    "options_hi": [
+      "अर्जेव",
+      "जैव",
+      "आणविक",
+      "परमाणविक"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "सभी जीवित जीवों का संसार जैव (जैवमंडल) कहलाता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2"
+  },
+  {
+    "id": "sci-039",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "कॉलम – I में दी गई संरचनाओं के साथ कॉलम – II में दिए गए कार्यों का मिलान कीजिए ।  \nकॉलम – I कॉलम-II  \n(a) रंध्र (i) जल अवशोषण \n(b) जाइलम (ii) वाष्पोत्सर्जन \n(c) मूल रोम (iii) खाद्य तत्व का परिवहन \n(d) पोषवाह (फ्लोएम) (iv) जल का परिवहन  \nसही विकल्प का चयन कीजिए ।",
+    "options_hi": [
+      "(a)-(ii), (b)- (i), (c)-(iii), (d)-(iv)",
+      "(a)- (i), (b)-(ii), (c)-(iv), (d)-(iii)",
+      "(a)- (i), (b)-(iii), (c)-(ii), (d)-(iv)",
+      "(a)-(ii), (b)-(iv), (c)- (i), (d)-(iii)"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "रंध्र-वाष्पोत्सर्जन, जाइलम-जल परिवहन, मूल रोम-जल अवशोषण, फ्लोएम-भोजन परिवहन।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-040",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन-सा एंटीबायोटिक है ?",
+    "options_hi": [
+      "स्ट्रेप्टोमाइसिन",
+      "अल्कोहल",
+      "यीस्ट",
+      "सोडियम बाइकार्बोनेट"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "स्ट्रेप्टोमाइसिन एक एंटीबायोटिक है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-041",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "मलेरिया किससे होता है ?",
+    "options_hi": [
+      "विषाणु",
+      "कवक",
+      "प्रोटोजोआ",
+      "जीवाणु"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "मलेरिया प्लाज़्मोडियम नामक प्रोटोजोआ से होता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-042",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "गुँधा हुआ आटा निम्नलिखित में से किस कारण से फूलता है ?",
+    "options_hi": [
+      "नमक डालने से",
+      "खमीर (यीस्ट) कोशिकाओं में वृद्धि होने से",
+      "महीन पिसाई के कारण",
+      "गूंधने से"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "यीस्ट की वृद्धि से बनी कार्बन डाइऑक्साइड के कारण गुँधा आटा फूलता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-043",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित में से कौन सी वस्तु जैव निम्नीकरणीय नहीं है ?",
+    "options_hi": [
+      "टीन के डिब्बे",
+      "लकड़ी",
+      "ऊन के कपड़े",
+      "कागज़"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "टीन के डिब्बे जैव-निम्नीकरणीय नहीं हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-044",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "वाघ _____ होता है क्योंकि यह केवल मांस खाता है।",
+    "options_hi": [
+      "मांसाहारी",
+      "सर्वाहारी",
+      "मवेशी",
+      "शाकाहारी"
+    ],
+    "answer_index": 0,
+    "explanation_hi": "केवल मांस खाने वाला बाघ मांसाहारी है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-045",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "शुद्ध सोना आभूषण बनाने के लिए उपयुक्त नहीं होता है। आभूषण बनाने हेतु इसे कटोर बनाने के लिए इसमें ____ अथवा ____ मिलाया जाता है",
+    "options_hi": [
+      "जिंक, चांदी",
+      "चांदी, तांबा",
+      "ऐलुमिनियम, तांबा",
+      "चांदी, ऐलुमिनियम"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "शुद्ध सोना नरम होता है, इसलिए उसमें चाँदी या तांबा मिलाकर कठोर बनाया जाता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-046",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "निम्नलिखित को सुमेलित करें :  \nI ( वस्तुएँ ) II ( पदार्थ )  \n(a) जूते (i) कागज़  \n(b) मेज़ (ii) इस्पात  \n(c) नोटबुक (iii) चमड़ा  \n(d) गिलास (iv) लकड़ी  \nसही विकल्प का चयन कीजिए ।",
+    "options_hi": [
+      "(a)-(ii), (b)-(iii), (c)- (i), (d)-(iv)",
+      "(a)-(iii), (b)-(iv), (c)- (i), (d)-(ii)",
+      "(a)-(iv), (b)-(ii), (c)-(iii), (d)- (i)",
+      "(a)-(iii), (b)- (i), (c)-(iv), (d)-(ii)"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "जूते-चमड़ा, मेज़-लकड़ी, नोटबुक-कागज़, गिलास-इस्पात।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-047",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "हरे और कोमल तने युक्त छोटे पौधे, जिनमें कुछ शाखाएँ हैं, निम्नलिखित में से किस श्रेणी के अंतर्गत आते हैं ?",
+    "options_hi": [
+      "वृक्ष",
+      "झाड़ी",
+      "आरोही लता",
+      "शाक"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "हरे, कोमल तने वाले छोटे पौधे शाक कहलाते हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-048",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "जब किसी प्रिज्म से होकर कोई श्वेत प्रकाश गुजरता है तो एक स्पेक्ट्रम दिखायी देता है। किस रंग के प्रकाश में सर्वाधिक बंकन होता है ?",
+    "options_hi": [
+      "पीला",
+      "नीला",
+      "बैंगनी",
+      "लाल"
+    ],
+    "answer_index": 2,
+    "explanation_hi": "प्रिज़्म में बैंगनी प्रकाश का तरंगदैर्ध्य सबसे कम होने से वह सबसे अधिक मुड़ता है।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-049",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "रक्त में ____ होते / होती हैं जो हमारे शरीर में प्रवेश करनेवाले रोगाणुओं के विरुद्ध लड़ते / लड़ती हैं।",
+    "options_hi": [
+      "प्लेटलेट्स",
+      "लाल रक्त कणिकाएँ",
+      "हिमोग्लोबिन",
+      "श्वेत रक्त कणिकाएँ"
+    ],
+    "answer_index": 3,
+    "explanation_hi": "श्वेत रक्त कणिकाएँ रोगाणुओं से लड़कर शरीर की रक्षा करती हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  },
+  {
+    "id": "sci-050",
+    "exam": "HSSC CET Group D (22 Oct 2023 Shift 2)",
+    "year": 2023,
+    "subject": "science",
+    "question_hi": "लोहे में जंग लगने की प्रक्रिया हेतु निम्नलिखित में से किसकी / किनकी विद्यमानता आवश्यक है ?",
+    "options_hi": [
+      "केवल ऑक्सीजन",
+      "जल और ऑक्सीजन दोनों",
+      "केवल तेल",
+      "केवल जल"
+    ],
+    "answer_index": 1,
+    "explanation_hi": "लोहे में जंग लगने के लिए जल (नमी) और ऑक्सीजन दोनों ज़रूरी हैं।",
+    "source_url": "https://www.studyfry.com/hssc-group-d-cet-exam-paper-22-october-2023-answer-key-shift-2/2"
+  }
+]
