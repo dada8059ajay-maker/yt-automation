@@ -1,0 +1,47 @@
+name: thumb-set-drive
+on:
+  workflow_dispatch:
+    inputs:
+      channel: {description: "secret suffix e.g. INDONESIAN", required: true, default: "INDONESIAN"}
+      video_id: {description: "YouTube video id", required: true}
+      drive_thumb_id: {description: "Drive thumbnail file id (anyone-link)", required: true}
+permissions:
+  contents: read
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download thumbnail from Drive, set on video
+        env:
+          CID: ${{ secrets.YT_CLIENT_ID }}
+          CSEC: ${{ secrets.YT_CLIENT_SECRET }}
+          RT: ${{ secrets[format('YT_REFRESH_{0}', inputs.channel)] }}
+          VID: ${{ inputs.video_id }}
+          TID: ${{ inputs.drive_thumb_id }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,urllib.parse,sys
+          def req(url,data=None,headers=None,method=None):
+              r=urllib.request.Request(url,data=data,headers=headers or {},method=method)
+              try:
+                  with urllib.request.urlopen(r) as x: return x.status,x.headers,x.read()
+              except urllib.error.HTTPError as e:
+                  print("HTTP",e.code,e.read()[:500]); sys.exit(1)
+          if not os.environ.get("RT"): print("::error::refresh token secret missing"); sys.exit(1)
+          d=urllib.parse.urlencode({"client_id":os.environ["CID"],"client_secret":os.environ["CSEC"],"refresh_token":os.environ["RT"],"grant_type":"refresh_token"}).encode()
+          _,_,b=req("https://oauth2.googleapis.com/token",d)
+          AT=json.loads(b)["access_token"]; H={"Authorization":"Bearer "+AT}
+          u="https://drive.usercontent.google.com/download?id="+os.environ["TID"]+"&export=download&confirm=t"
+          urllib.request.urlretrieve(u,"thumb.jpg")
+          td=open("thumb.jpg","rb").read()
+          print("thumb bytes",len(td),"magic",td[:3].hex())
+          if td[:3]!=b"\xff\xd8\xff" and td[:8]!=b"\x89PNG\r\n\x1a\n":
+              print("::error::downloaded thumbnail is not JPEG/PNG (anyone-link missing?)"); sys.exit(1)
+          ct="image/jpeg" if td[:3]==b"\xff\xd8\xff" else "image/png"
+          hh=dict(H); hh["Content-Type"]=ct
+          s,_,b=req("https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId="+os.environ["VID"],td,hh,"POST")
+          print("THUMBNAIL_SET",s,os.environ["VID"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write(f"THUMBNAIL_SET {s} VIDEO_ID {os.environ['VID']}\n")
+          PY
