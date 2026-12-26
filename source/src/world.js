@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildPadlock, buildBook, buildIndiaMap, labelSprite } from './items.js';
+import { place, instanced, findNode, loadModel, blob, decal, cobweb, crackTex, dustTex, dripTex, dustMotes, lightShaft, framedPicture, loadPic } from './models.js';
 
 // ---------- texture / material library (Poly Haven CC0 textures, 512px webp) ----------
 const loader = new THREE.TextureLoader();
@@ -186,7 +187,7 @@ export class RoomBuilder {
       mesh(box(2.4, 3, 0.2, 2), corWall, 0, 1.5, endZ - 0.1, G, false); col(-1.2, 1.2, endZ - 1, endZ + 0.05);
       const arch = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.4), new THREE.MeshBasicMaterial({ map: glowTex(), color: idx < 5 ? new THREE.Color(ROOMS[Math.min(idx + 1, 5)].light).multiplyScalar(0.55) : new THREE.Color(0x220806), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
       arch.position.set(0, 1.25, endZ + 0.02); G.add(arch);
-      if (idx < 5) { const nx = labelSprite(['आगे →', ROOMS[idx + 1].name], ROOMS[idx + 1].accent, 1.1, { w: 640, h: 220, size: 70 }); nx.position.set(0, 2.45, endZ + 0.4); G.add(nx); }
+      if (idx < 5) { const nx = labelSprite(['श्राप-मुहर', def.name], def.accent, 1.1, { w: 640, h: 220, size: 70 }); nx.position.set(0, 2.45, endZ + 0.4); G.add(nx); } R.passageEnd = new THREE.Vector3(0, 1.0, endZ + 0.8);
       this._sconce(R, woodM, metalM, -1.18, 1.9, pz, Math.PI / 2); this._sconce(R, woodM, metalM, 1.18, 1.9, pz - 1.5, -Math.PI / 2);
       const pl = new THREE.PointLight(0xffa050, 0, 6, 2); pl.position.set(0, 2.4, pz); G.add(pl); R.passageLight = pl;
     }
@@ -203,9 +204,7 @@ export class RoomBuilder {
     const cc = mesh(plane(COR_W, COR_L, 3), ceilM, 0, 3.2, cz, G, false); cc.rotation.x = Math.PI / 2;
     mesh(box(0.2, 3.2, COR_L, 2), corWall, -COR_W / 2 - 0.1, 1.6, cz, G, false);
     mesh(box(0.2, 3.2, COR_L, 2), corWall, COR_W / 2 + 0.1, 1.6, cz, G, false);
-    mesh(box(COR_W, 3.2, 0.2, 2), corWall, 0, 1.6, L / 2 + COR_L + 0.1, G, false);
     col(-COR_W / 2 - 1, -COR_W / 2, L / 2, L / 2 + COR_L); col(COR_W / 2, COR_W / 2 + 1, L / 2, L / 2 + COR_L);
-    col(-COR_W / 2, COR_W / 2, L / 2 + COR_L, L / 2 + COR_L + 1);
     // room sign over entrance (faces corridor)
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.75), new THREE.MeshBasicMaterial({
       map: textTex([def.name, def.sub], 1024, 300, { bg: '#1a120b', border: '#6b4a22', color: '#f0d9a0', glow: def.accent, size: 92 }), toneMapped: false }));
@@ -243,7 +242,7 @@ export class RoomBuilder {
     }
 
     // ---- locks ----
-    if (hasLocks) layout.forEach((l, i) => { R.locks[i] = this._lock(R, i, l[0], l[1], l[2], l[3], woodM, metalM); R.locks[i].items = lockItems(idx, i); });
+    if (hasLocks) for (let i = 0; i < layout.length; i++) { const l = layout[i]; R.locks[i] = await this._lock(R, i, l[0], l[1], l[2], l[3], woodM, metalM); R.locks[i].items = lockItems(idx, i); }
 
     // ---- bookshelves along walls (instanced) ----
     const shelves = [];
@@ -252,16 +251,18 @@ export class RoomBuilder {
       for (const side of [-1, 1]) {
         const doors = lockZ(side); let z = L / 2 - 1.2;
         while (z > -L / 2 + 1.2) {
-          if (!doors.some(dz => Math.abs(dz - z) < 1.7) && !(def.key === 'history' && Math.abs(z) < 4.3) && !(def.key === 'haryana' && Math.abs(z) > 7.4)) shelves.push([side * (W / 2 - 0.25), z, side < 0 ? Math.PI / 2 : -Math.PI / 2]);
-          z -= 1.45;
+          if (!doors.some(dz => Math.abs(dz - z) < 2.0) && !(def.key === 'history' && (Math.abs(z) < 4.3 || (side * mirror < 0 && z < -4.5 && z > -6.6) || (side * mirror > 0 && z > 4 && z < 6.2))) && !(def.key === 'haryana' && Math.abs(z) > 7.4)) shelves.push([side * (W / 2 - 0.42), z, side < 0 ? Math.PI / 2 : -Math.PI / 2]);
+          z -= 2.05;
         }
       }
       if (def.key === 'history' || def.key === 'science') { shelves.push([-2.4 * mirror, 1.0, 0], [2.4 * mirror, -3.2, 0]); }
     }
-    this._shelves(R, shelves, woodM, col);
+    await this._shelves(R, shelves, woodM, col);
 
     // ---- per-room decoration ----
     await this['_deco_' + def.key](R, col, woodM, metalM, mirror);
+    await EXTRAS[def.key].call(this, R, col, woodM, metalM, mirror);
+    dressRoom(R, idx);
 
     // ambient
     const hemi = new THREE.HemisphereLight(0x504a68, 0x1c140c, 1.3); G.add(hemi);
@@ -307,49 +308,33 @@ export class RoomBuilder {
     this._flame(R, x, y + h + 0.05, z, 0.08);
     if (light) this._candleLight(R, x, y + h + 0.3, z, color, 1.6, 5, false);
   }
-  _shelves(R, list, woodM, col) {
+  async _shelves(R, list, woodM, col) {
     if (!list.length) return;
-    const frame = new THREE.InstancedMesh(box(1, 1, 1, 1), woodM, list.length * 7);
-    const perShelf = 5 * 14;
-    const bookGeo = new THREE.BoxGeometry(1, 1, 1);
-    const bookMat = new THREE.MeshStandardMaterial({ roughness: 0.85, map: woodM.map });
-    const books = new THREE.InstancedMesh(bookGeo, bookMat, list.length * perShelf);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
-    const cols = [0x5a1a12, 0x2a3a20, 0x1c2840, 0x4a3420, 0x6a5030, 0x301818, 0x3a2a40, 0x555040];
-    let fi = 0, bi = 0; const c = new THREE.Color();
-    const W = 1.35, Hh = 3.0, D = 0.42;
-    for (const [x, z, ry] of list) {
-      const base = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z);
-      const put = (lx, ly, lz, sx, sy, sz, rz = 0) => {
-        e.set(0, 0, rz); q.setFromEuler(e); s.set(sx, sy, sz); p.set(lx, ly, lz); m4.compose(p, q, s); return new THREE.Matrix4().multiplyMatrices(base, m4);
-      };
-      frame.setMatrixAt(fi++, put(-W / 2, Hh / 2, 0, 0.05, Hh, D)); frame.setMatrixAt(fi++, put(W / 2, Hh / 2, 0, 0.05, Hh, D));
-      frame.setMatrixAt(fi++, put(0, Hh / 2, -D / 2 + 0.02, W, Hh, 0.03));
-      for (let k = 0; k < 4; k++) frame.setMatrixAt(fi++, put(0, 0.05 + k * 0.72 + (k === 3 ? 0.7 : 0) * 0, 0, W, 0.04, D));
-      for (let sh = 0; sh < 5 && bi < books.count; sh++) {
-        const y0 = 0.07 + sh * 0.72; if (y0 > Hh - 0.4) break;
-        let xx = -W / 2 + 0.06;
-        for (let b = 0; b < 14 && xx < W / 2 - 0.08; b++) {
-          const bw = rnd(0.04, 0.09), bh = rnd(0.42, 0.62), missing = Math.random() < 0.12;
-          const tilt = Math.random() < 0.08 ? rnd(-0.35, 0.35) : 0;
-          if (!missing) {
-            books.setMatrixAt(bi, put(xx + bw / 2, y0 + bh / 2, rnd(-0.02, 0.04), bw, bh, rnd(0.25, 0.33), tilt));
-            c.setHex(cols[(Math.random() * cols.length) | 0]).multiplyScalar(rnd(0.5, 1.1)); books.setColorAt(bi, c); bi++;
-          }
-          xx += bw + 0.004;
+    const rows = await shelfRows();
+    const shelves = [], books = [], books2 = [];
+    for (const [x0, z0, ry] of list) {
+      const nx = Math.sin(ry), nz = Math.cos(ry); // facing direction
+      const x = x0 - nx * 0.06, z = z0 - nz * 0.06;
+      shelves.push([x, 0, z, ry, 1]);
+      const ax = Math.cos(ry), az = -Math.sin(ry); // along-shelf axis
+      for (const y of rows) {
+        if (Math.random() < 0.12) continue;
+        for (const off of [-0.85, -0.28, 0.29]) {
+          if (Math.random() < 0.18) continue;
+          const lean = Math.random() < 0.1 ? 0.25 : 0;
+          (Math.random() < 0.5 ? books : books2).push([x + ax * off + nx * 0.05, y + 0.005, z + az * off + nz * 0.05, ry + (Math.random() - 0.5) * 0.06, 1, 0, lean]);
         }
       }
-      // collider (axis aligned approx)
-      const alongX = Math.abs(Math.sin(ry)) < 0.5; const hw = alongX ? W / 2 : D / 2 + 0.05, hd = alongX ? D / 2 + 0.05 : W / 2;
+      const alongX = Math.abs(Math.sin(ry)) < 0.5; const hw = alongX ? 1.0 : 0.42, hd = alongX ? 0.42 : 1.0;
       col(x - hw, x + hw, z - hd, z + hd);
+      blob(R.group, x, z, alongX ? 2.2 : 1.0, alongX ? 1.0 : 2.2);
     }
-    frame.count = fi; books.count = bi;
-    frame.castShadow = books.castShadow = true; frame.receiveShadow = books.receiveShadow = true;
-    frame.instanceMatrix.needsUpdate = true; books.instanceMatrix.needsUpdate = true; if (books.instanceColor) books.instanceColor.needsUpdate = true;
-    R.group.add(frame, books);
+    await instanced('wooden_bookshelf_worn', R.group, shelves.map(l => [l[0], 0, l[2], l[3], 1.45]));
+    await instanced('book_encyclopedia_set_01', R.group, books, false);
+    await instanced('book_encyclopedia_set_01', R.group, books2.map(b => [b[0], b[1], b[2], b[3] + Math.PI, 1, 0, b[6]]), false);
   }
 
-  _lock(R, i, type, x, z, ry, woodM, metalM) {
+  async _lock(R, i, type, x, z, ry, woodM, metalM) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; R.group.add(g);
     const lock = { i, type, group: g, state: 'locked', anim: 0, pivot: null, glow: null, anchor: new THREE.Vector3() };
     const markerMat = new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.5, toneMapped: false, depthWrite: false });
@@ -389,11 +374,7 @@ export class RoomBuilder {
       lc(-0.9, -0.68, -2.0, 0); lc(0.68, 0.9, -2.0, 0); lc(-0.9, 0.9, -2.2, -1.84);
       lock.gapCol = lc(-0.7, 0.7, -0.4, 0.05);
     } else if (type === 'chest') {
-      mesh(box(0.95, 0.5, 0.6, 1), woodM, 0, 0.25, 0, g);
-      for (const xx of [-0.35, 0.35]) mesh(box(0.06, 0.52, 0.62, 0.5), metalM, xx, 0.26, 0, g, false);
-      const pivot = new THREE.Group(); pivot.position.set(0, 0.5, -0.3); g.add(pivot);
-      mesh(box(0.97, 0.18, 0.62, 1), woodM, 0, 0.09, 0.31, pivot);
-      mesh(box(0.14, 0.16, 0.05, 0.3), metalM, 0, 0.02, 0.63, pivot);
+      const pivot = await chestModel(g, 1.05);
       lock.itemLocal = new THREE.Vector3(0, 0.45, 0);
       lock.pivot = pivot; lock.openRotX = -1.9; ring.position.set(0, 0.02, 0.95); rune.position.set(0, 0.95, 0.2);
       lock.anchor.set(0, 0, 0.95);
@@ -461,7 +442,7 @@ export class RoomBuilder {
       mesh(new THREE.BoxGeometry(0.26, 0.04, 0.04), metalM, 0, 0.06, 0, s); mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), woodM, 0, -0.06, 0, s);
       return s;
     };
-    for (const [sx, z] of [[1, 3.0], [-1, -3.0]]) {
+    for (const [sx, z] of []) {
       const g = new THREE.Group(); g.position.set(sx * (W / 2 - 0.08), 2.1, z); g.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; G.add(g);
       sword(g, -0.1, 0, 0, 0.6); sword(g, 0.1, 0, 0, -0.6);
       const sh = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 20), metalM, 0, 0.35, 0.03, g); sh.rotation.x = Math.PI / 2;
@@ -522,8 +503,8 @@ export class RoomBuilder {
     for (const [x, z] of [[-2.0, -1.4], [2.0, -1.4], [-2.0, 1.4], [2.0, 1.4]]) mesh(box(0.14, 0.95, 0.14, 1), woodM, x, 0.47, z, G);
     col(-2.25, 2.25, -1.65, 1.65);
     const map = buildIndiaMap(); map.position.y = 1.01; G.add(map);
-    R.regions = map.userData.regions;
-    const spot = new THREE.SpotLight(0xd8f0ff, 55, 9, 0.62, 0.5, 1.4); spot.position.set(0, ROOM_H - 0.15, 0.6); spot.target.position.set(0, 1, 0); G.add(spot, spot.target);
+    R.regions = map.userData.regions; await realMapOnTable(map);
+    const spot = new THREE.PointLight(0xd8f0ff, 9, 6, 2); spot.position.set(0, 2.9, 0.3); G.add(spot); R.lights.push(spot);
     const coneM = new THREE.MeshBasicMaterial({ color: 0x6fc8ff, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 2.0, ROOM_H - 1.1, 24, 1, true), coneM); cone.position.set(0, 1.05 + (ROOM_H - 1.1) / 2, 0.3); G.add(cone);
     mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.2, 12, 1, true), metalM, 0, ROOM_H - 0.1, 0.6, G, false);
@@ -674,7 +655,7 @@ export class RoomBuilder {
       mm.makeRotationX(tipped ? 0.5 : 0).setPosition(x, 0.8, z + 0.23); backs.setMatrixAt(i, mm);
       for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) { mm.makeTranslation(x + dx, 0.23, z + dz); legs.setMatrixAt(li++, mm); }
     });
-    [seats, backs, legs].forEach(im => { im.castShadow = im.receiveShadow = true; G.add(im); });
+    void seats; void backs; void legs; await instanced('painted_wooden_bench', G, pos.filter((p, i) => i % 2 === 0).map(([x, z]) => [x + 0.35 * Math.sign(x), 0, z, Math.PI, 1.1]));
     col(-3.9, -1.0, -2.1, 2.9); col(1.0, 3.9, -2.1, 2.9);
     // pillars
     for (const x of [-4.8, 4.8]) for (const z of [-5.5, 1, 7]) { mesh(new THREE.CylinderGeometry(0.28, 0.32, ROOM_H, 12), R.mats.wallM, x, ROOM_H / 2, z, G); R.colliders.push({ minX: x - 0.35, maxX: x + 0.35, minZ: z - 0.35, maxZ: z + 0.35 }); }
@@ -764,3 +745,193 @@ export function buildLantern(metalM) {
   g.userData = { glassM, fl };
   return g;
 }
+
+// ======================= v3: real models, maps, puzzles =======================
+let _rows = null;
+export async function shelfRows() {
+  if (_rows) return _rows;
+  const src = await loadModel('wooden_bookshelf_worn'); src.updateMatrixWorld(true);
+  const rc = new THREE.Raycaster(); const ys = [];
+  for (const ox of [-0.3, 0.2]) {
+    rc.set(new THREE.Vector3(ox, 3, 0.02), new THREE.Vector3(0, -1, 0));
+    for (const h of rc.intersectObject(src, true)) { if (h.face && h.face.normal.y > 0.5 && h.point.y < 1.9) ys.push(h.point.y); }
+  }
+  ys.sort((a, b) => a - b); const rows = [];
+  for (const y of ys) if (!rows.length || y - rows[rows.length - 1] > 0.2) rows.push(y);
+  _rows = (rows.length >= 2 ? rows : [0.12, 0.6, 1.05, 1.5]).map(y => y * 1.45).filter(y => y < 2.6);
+  return _rows;
+}
+// treasure chest GLB with its lid on a real hinge; returns the pivot (rotate.x negative = open)
+export async function chestModel(parent, s = 1) {
+  const src = await loadModel('treasure_chest'); const ch = src.clone(true);
+  ch.updateMatrixWorld(true);
+  const lid = findNode(ch, 'lid'), lock = findNode(ch, 'lock');
+  const front = lock ? new THREE.Box3().setFromObject(lock).getCenter(new THREE.Vector3()).z : 1;
+  const wrap = new THREE.Group(); wrap.rotation.y = front < 0 ? Math.PI : 0; wrap.scale.setScalar(s); parent.add(wrap); wrap.add(ch);
+  const pivot = new THREE.Group();
+  if (lid) {
+    const bb = new THREE.Box3().setFromObject(lid);
+    const backZ = front < 0 ? bb.max.z : bb.min.z;
+    pivot.position.set(0, bb.min.y + 0.02, backZ); ch.add(pivot); pivot.attach(lid);
+    if (lock && lock.parent === ch) { /* hasp stays on body */ }
+  }
+  blob(parent, 0, 0, 1.3, 0.9);
+  // the pivot rotates in chest space; for a front<0 chest the sign flips
+  pivot.userData.sign = front < 0 ? -1 : 1;
+  const proxy = { rotation: { set x(v) { pivot.rotation.x = v * pivot.userData.sign; }, get x() { return pivot.rotation.x * pivot.userData.sign; } } };
+  return proxy;
+}
+async function realMapOnTable(map) {
+  // real political map (DataMeet CC BY 4.0 + Natural Earth PD) replaces the procedural relief; region glows stay as answer feedback
+  const tex = await loadPic('maps/india_political.webp');
+  map.children.forEach(o => { if (o.isMesh || o.isLine || o.isLineSegments) o.visible = false; });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.98), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.06 }));
+  top.rotation.x = -Math.PI / 2; top.position.set(0, 0.012, 0); top.receiveShadow = true; map.add(top);
+  (map.userData.regions || []).forEach(r => {
+    const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: r.material.emissive, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false }));
+    g.position.copy(r.userData.center); g.position.y = 0.06; g.scale.set(0.9, 0.9, 1); map.add(g); r.userData.glow = g;
+    if (r.userData.label) r.userData.label.visible = false;
+  });
+}
+function plaque(lines, accent = '#e8c070', w = 1.1) {
+  const sp = labelSprite(lines, accent, w, { w: 640, h: 200, size: 64 }); return sp;
+}
+// cobwebs, cracks, dust, drips, motes in every room
+function dressRoom(R, idx) {
+  const G = R.group, W = ROOM_W, L = ROOM_L, H = ROOM_H;
+  for (const [x, z, ry] of [[-W / 2 + 0.02, -L / 2 + 0.02, 0], [W / 2 - 0.02, -L / 2 + 0.02, -Math.PI / 2], [-W / 2 + 0.02, L / 2 - 0.02, Math.PI / 2], [W / 2 - 0.02, L / 2 - 0.02, Math.PI]])
+    cobweb(G, x, H - 0.02, z, ry, 1.2 + Math.random() * 0.5);
+  for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1; decal(G, crackTex(), side * (W / 2 - 0.005), 0.8 + Math.random() * 2.8, -L / 2 + 2 + Math.random() * (L - 4), 0, side * -Math.PI / 2, 1.2, 1.2, 0.75); }
+  for (let i = 0; i < 3; i++) decal(G, dripTex(), (Math.random() - 0.5) * (W - 3), H - 1.2, -L / 2 + 0.17, 0, 0, 1.2, 2.4, 0.8);
+  for (let i = 0; i < 5; i++) decal(G, dustTex(), (Math.random() - 0.5) * (W - 2), 0.006, (Math.random() - 0.5) * (L - 2), -Math.PI / 2, 0, 3, 3, 0.9);
+  const motes = dustMotes(G, 0, 0.3, 0, W - 1, H - 0.8, L - 1, 160); motes.userData.fx = 1;
+  R.updaters.push((dt, t) => motes.userData.update(t));
+}
+// puzzle chest (not question-locked): opens when its room puzzle is solved
+async function bonusChest(R, x, z, ry, items) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; R.group.add(g);
+  const pivot = await chestModel(g, 0.9);
+  const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0x9fe8ff, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false }));
+  gl.scale.set(1.2, 1.2, 1); gl.position.set(0, 0.7, 0); g.add(gl);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0x40a0ff, transparent: true, opacity: 0.2, toneMapped: false, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.02, 0.95); g.add(ring);
+  const rune = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTex('✦', 64, 64, { color: '#ffffff', size: 50 }), color: 0x60c0ff, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  rune.scale.set(0.2, 0.2, 1); rune.position.set(0, 0.95, 0.2); g.add(rune);
+  g.updateMatrixWorld(true);
+  const l = { i: 20, type: 'chest', bonus: true, group: g, state: 'sealed', anim: 0, pivot, openRotX: -1.9, glow: gl, ring, rune, items, anchor: new THREE.Vector3(0, 0, 0.95).applyMatrix4(g.matrixWorld), itemOrigin: new THREE.Vector3(0, 0.45, 0).applyMatrix4(g.matrixWorld) };
+  R.colliders.push({ minX: x - 0.5, maxX: x + 0.5, minZ: z - 0.5, maxZ: z + 0.5 });
+  R.bonus = l; return l;
+}
+function addInteract(R, o) { (R.interacts = R.interacts || []).push(o); return o; }
+
+const EXTRAS = {
+  async history(R, col, woodM, metalM, m) {
+    const G = R.group, W = ROOM_W;
+    // Panipat paintings (public domain, Wikimedia Commons)
+    await framedPicture(G, 'maps/panipat1.webp', -W / 2 + 0.06, 2.35, -6.0, Math.PI / 2, 1.0, { label: plaque(['पानीपत का पहला युद्ध', '1526 · बाबर बनाम इब्राहिम लोदी']) });
+    await framedPicture(G, 'maps/panipat2.webp', W / 2 - 0.06, 2.35, 5.4, -Math.PI / 2, 1.0, { label: plaque(['पानीपत का दूसरा युद्ध', '1556 · अकबर बनाम हेमू']) });
+    await framedPicture(G, 'maps/panipat3.webp', -3.8, 2.4, ROOM_L / 2 - 0.06, Math.PI, 1.9, { label: plaque(['पानीपत का तीसरा युद्ध', '1761 · मराठा बनाम अहमद शाह अब्दाली'], '#e8c070', 1.4) });
+    await framedPicture(G, 'maps/babur_guns.webp', W / 2 - 0.06, 2.35, -6.4, -Math.PI / 2, 1.3, { label: plaque(['पानीपत 1526: बाबर की तोपें', 'भारत में पहली बार तोपखाना']) });
+    await framedPicture(G, 'maps/joppen1605.webp', -W / 2 + 0.06, 2.35, 6.8, Math.PI / 2, 1.0, { label: plaque(['भारत 1605 (अकबर काल)', 'जोपेन ऐतिहासिक एटलस 1907']) });
+    // weapons: estoc swords, kite shields, maces, a cannon (Babur brought field guns to Panipat)
+    for (const [sx, z] of [[1, 3.0], [-1, -3.0]]) {
+      const g = new THREE.Group(); g.position.set(sx * (W / 2 - 0.1), 1.35, z); g.rotation.y = sx > 0 ? -Math.PI / 2 : Math.PI / 2; G.add(g);
+      await place('kite_shield', g, 0, 0.9, 0.06, 0, 0.9);
+      const s1 = await place('antique_estoc', g, -0.25, 0.75, 0.03, 0, 1); s1.rotation.z = 0.5; s1.rotation.x = Math.PI / 2; s1.rotation.order = 'YXZ';
+      const s2 = await place('antique_estoc', g, 0.25, 0.75, 0.03, 0, 1); s2.rotation.z = -0.5; s2.rotation.x = Math.PI / 2; s2.rotation.order = 'YXZ';
+    }
+    await place('cannon_01', G, 3.0 * m, 0, -7.2, -0.5 * m, 1.0); col(3.0 * m - 1, 3.0 * m + 1, -8.3, -6.1); blob(G, 3.0 * m, -7.2, 2.0, 2.6);
+    await place('ornate_medieval_mace', G, -1.2 * m, 0.95, -8.8, 0.4, 1.2);
+    await place('wooden_crate_01', G, -4.4 * m, 0, 8.6, 0.2, 1.4); blob(G, -4.4 * m, 8.6, 1.4, 0.8);
+    await place('Barrel_01', G, -5.1 * m, 0, 7.6, 0, 1.2); blob(G, -5.1 * m, 7.6, 0.9, 0.9);
+    await place('wooden_candlestick', G, -1.2 * m, 0.95, -8.6, 0, 1.2);
+    // PUZZLE: three braziers, light them with a torch in the order of the battles (1526 -> 1556 -> 1761)
+    const years = [1761, 1526, 1556], xs = [-2.6, 0, 2.6];
+    const braz = [];
+    const bl = new THREE.PointLight(0xff7a20, 0, 8, 2); bl.position.set(0, 1.6, 6.6); G.add(bl); R.lights.push(bl);
+    for (let k = 0; k < 3; k++) {
+      const x = xs[k], z = 6.6;
+      await place('stone_fire_pit', G, x, 0.19 * 0.6, z, k, 0.6); col(x - 0.45, x + 0.45, z - 0.45, z + 0.45);
+      const lbl = plaque([String(years[k])], '#ffb050', 0.6); lbl.position.set(x, 1.15, z); G.add(lbl);
+      const fl = this._flame(R, x, 0.45, z, 0.55, 0xff9a40); fl.visible = false;
+      braz.push({ x, z, year: years[k], lit: false, fl });
+    }
+    const puzzle = { kind: 'braziers', solved: false, order: [], braz, light: bl };
+    R.puzzle = puzzle;
+    braz.forEach((b, k) => addInteract(R, {
+      pos: new THREE.Vector3(b.x, 0.6, b.z + 0.9), look: new THREE.Vector3(b.x, 0.5, b.z),
+      label: () => b.lit ? null : '🔥 अंगीठी जलाएँ (' + b.year + ')', puzzle, idx: k
+    }));
+    const hint = plaque(['अंगीठियाँ युद्धों के क्रम में जलाओ', 'मशाल हाथ में होनी चाहिए'], '#ffb050', 1.0); hint.position.set(0, 2.9, 6.6); G.add(hint);
+    await bonusChest(R, 0, 8.3, Math.PI, ['coin', 'oil', 'coin']);
+  },
+  async geography(R, col, woodM, metalM, m) {
+    const G = R.group, W = ROOM_W, L = ROOM_L;
+    await framedPicture(G, 'maps/world.webp', 3.7, 2.3, L / 2 - 0.08, Math.PI, 2.3, { glow: 0.2, label: plaque(['विश्व मानचित्र']) });
+    await framedPicture(G, 'maps/haryana_districts.webp', W / 2 * m - 0.08 * m, 3.78, 4.6, m > 0 ? -Math.PI / 2 : Math.PI / 2, 1.45, { glow: 0.2, label: plaque(['हरियाणा के ज़िले']) });
+    await framedPicture(G, 'maps/india_political.webp', -W / 2 * m + 0.08 * m, 3.78, -3.2, m > 0 ? Math.PI / 2 : -Math.PI / 2, 1.45, { glow: 0.2, label: plaque(['भारत का मानचित्र']) });
+    { const mg = await place('magnifying_glass_01', G, 1.2, 1.03, 0.9, 0.6, 1.6, {}); mg.rotation.set(-Math.PI / 2, 0, 0.6); }
+    await place('wooden_candlestick', G, -1.9, 1.01, 1.3, 0, 1.3);
+    await place('WoodenChair_01', G, -4.3 * m, 0, -8.6, 0.3, 0.75); col(-4.3 * m - 0.35, -4.3 * m + 0.35, -9, -8.2);
+    await place('wooden_table_02', G, 4.2 * m, 0, 8.4, Math.PI, 1.1); col(4.2 * m - 0.65, 4.2 * m + 0.65, 8.0, 8.8); blob(G, 4.2 * m, 8.4, 1.6, 1.1);
+    // PUZZLE: find the brass compass hidden on the side table and place it on the north mark of the map table
+    const comp = await place('seadogs_compass', G, 4.0 * m, 0.88, 8.4, 0, 2.2);
+    const socket = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.12, 24), new THREE.MeshBasicMaterial({ color: 0x6fd0ff, transparent: true, opacity: 0.6, toneMapped: false }));
+    socket.rotation.x = -Math.PI / 2; socket.position.set(0, 1.04, -1.25); G.add(socket);
+    const lbl = plaque(['उत्तर दिशा', 'यहाँ कम्पास रखो'], '#6fd0ff', 0.8); lbl.position.set(0, 1.45, -1.3); G.add(lbl);
+    const puzzle = { kind: 'compass', solved: false, comp, socket, has: false };
+    R.puzzle = puzzle;
+    addInteract(R, { pos: new THREE.Vector3(4.2 * m, 0.9, 7.4), look: new THREE.Vector3(4.0 * m, 0.9, 8.4), label: () => puzzle.has || puzzle.solved ? null : '🧭 कम्पास उठाएँ', puzzle, idx: 0 });
+    addInteract(R, { pos: new THREE.Vector3(0, 1.0, -2.0), look: new THREE.Vector3(0, 1.0, -1.25), label: () => puzzle.solved ? null : (puzzle.has ? '🧭 कम्पास उत्तर में रखें' : null), puzzle, idx: 1 });
+    await bonusChest(R, -4.4 * m, 7.8, m > 0 ? Math.PI / 2 : -Math.PI / 2, ['coin', 'torch', 'oil']);
+  },
+  async haryana(R, col, woodM, metalM, m) {
+    const G = R.group;
+    await place('spinning_wheel_01', G, -4.2 * m, 0, -4.8, Math.PI / 2 * m, 1.2); col(-4.2 * m - 0.4, -4.2 * m + 0.4, -5.4, -4.2); blob(G, -4.2 * m, -4.8, 1.1, 1.3);
+    await place('brass_pot_01', G, 3.8 * m - 0.5, 0.35, -2.2, 0, 1.0);
+    await place('brass_vase_01', G, -5.2 * m, 0, 2.6, 0, 1.2); await place('brass_vase_01', G, -5.2 * m, 0, 8.0, 1, 1.0);
+    await place('carved_wooden_elephant', G, 3.8 * m + 0.6, 0.35, -2.8, -0.4, 3);
+    for (const [x, z] of [[-2.5, -5], [2.5, 6], [-3, 7.5]]) await place('brass_diya_lantern', G, x, ROOM_H - 1.55, z, 0, 2.2, { noShadow: true });
+    await framedPicture(G, 'maps/haryana_districts.webp', -ROOM_W / 2 * m + 0.08 * m, 3.7, -5.6, m > 0 ? Math.PI / 2 : -Math.PI / 2, 1.5, { glow: 0.25, label: plaque(['हरियाणा: उत्तर से दक्षिण']) });
+    // PUZZLE: arrange four district stones north -> south
+    const names = ['रोहतक', 'पंचकूला', 'महेंद्रगढ़', 'करनाल'], answer = ['पंचकूला', 'करनाल', 'रोहतक', 'महेंद्रगढ़'];
+    const stoneM = await pbr('castle_brick_07', { tint: 0xb8a890 });
+    const plinths = [];
+    for (let k = 0; k < 4; k++) {
+      const x = -2.4 + k * 1.6, z = -6.6;
+      const st = mesh(box(0.6, 0.9, 0.4, 0.6), stoneM, x, 0.45, z, G); col(x - 0.35, x + 0.35, z - 0.25, z + 0.25);
+      const lblM = new THREE.MeshBasicMaterial({ map: textTex(names[k], 256, 110, { color: '#ffd890', size: 52 }), transparent: true, toneMapped: false });
+      const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.24), lblM); lb.position.set(0, 0.25, 0.205); st.add(lb);
+      const dir = plaque([['उत्तर ↑', '', '', 'दक्षिण ↓'][k] || ''], '#ffd890', 0.5); if (k === 0 || k === 3) { dir.position.set(x, 1.25, z); G.add(dir); }
+      plinths.push({ st, lb, name: names[k] });
+    }
+    const puzzle = { kind: 'stones', solved: false, plinths, names: names.slice(), answer, options: answer.slice() };
+    R.puzzle = puzzle;
+    plinths.forEach((p, k) => addInteract(R, { pos: new THREE.Vector3(-2.4 + k * 1.6, 0.9, -5.7), look: new THREE.Vector3(-2.4 + k * 1.6, 0.6, -6.6), label: () => puzzle.solved ? null : '🪨 पत्थर बदलें', puzzle, idx: k }));
+    const hint = plaque(['ज़िलों को उत्तर से दक्षिण क्रम में लगाओ', '(दीवार का नक्शा देखो)'], '#ffd890', 1.1); hint.position.set(0, 2.2, -6.6); G.add(hint);
+    await bonusChest(R, 4.4 * m, 7.6, m > 0 ? -Math.PI / 2 : Math.PI / 2, ['coin', 'candle', 'coin']);
+  },
+  async science(R, col, woodM, metalM, m) {
+    const G = R.group;
+    await place('chemistry_set', G, -3.2 * m, 0.99, 6.5, 0, 1.1);
+    await place('vintage_microscope', G, 3.0 * m + 0.6, 0.99, -0.5, -0.5, 1.4);
+    await place('bunsen_burner', G, -3.0 * m - 0.5, 0.99, -3.5, 0, 1.5);
+    await place('bunsen_burner', G, 3.0 * m - 0.7, 0.99, -0.4, 0, 1.5);
+    await place('standing_chalkboard_01', G, 4.4 * m, 0, 7.4, -Math.PI / 2 * m, 1.3); col(4.4 * m - 0.4, 4.4 * m + 0.4, 6.9, 7.9);
+    await place('SchoolDesk_01', G, -1.0, 0, 2.6, Math.PI, 1.1); await place('SchoolDesk_01', G, 1.0, 0, 2.6, Math.PI, 1.1); col(-1.5, 1.5, 2.3, 2.9);
+    await place('Lantern_01', G, -3.2 * m + 0.9, 0.99, 6.6, 0, 1.6);
+  },
+  async polity(R, col, woodM, metalM, m) {
+    const G = R.group;
+    await place('WoodenChair_01', G, 0, 0.4, -8.35, 0, 1.0);
+    await place('mantel_clock_01', G, -1.5, 1.6, -7.15, 0, 1.6);
+    await place('marble_bust_01', G, 4.6, 0, -9.2, -0.4, 2.2); await place('marble_bust_01', G, -4.6, 0, -9.2, 0.4, 2.2);
+    for (const x of [-1.5, 1.5]) await place('wooden_candlestick', G, x, 1.6, -7.1, 0, 1.2);
+  },
+  async boss(R, col, woodM, metalM, m) {
+    const G = R.group;
+    await place('gothic_statue', G, 0, 0, -8.3, 0, 1.3); col(-1, 1, -9.6, -7.2); blob(G, 0, -8.3, 2.4, 2.4);
+    for (const [x, z] of [[-4.6, 8], [4.6, 8], [-4.8, -9]]) { await place('wine_barrel_01', G, x, 0, z, Math.random() * 3, 1.1); col(x - 0.45, x + 0.45, z - 0.45, z + 0.45); blob(G, x, z, 1.1, 1.1); }
+    for (const [x, z] of [[-2.2, -4.5], [2.2, -4.5]]) { await place('stone_fire_pit', G, x, 0.12, z, 0, 0.6); this._flame(R, x, 0.5, z, 0.6, 0xff5020); }
+  }
+};

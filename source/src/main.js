@@ -4,6 +4,8 @@ import { SDK } from './sdk.js';
 import { Audio } from './audio.js';
 import { RoomBuilder, ROOMS, ROOM_W, ROOM_L, COR_L, COR_W, buildSpirit, buildLantern, FONT, preloadSets } from './world.js';
 import { makeItem, buildTorch, buildCandle, buildKey, ITEM_INFO } from './items.js';
+import { buildHub, placeRoom, padLights, PLACES, HALL, PAGES, makePage } from './level.js';
+import { setLowModels } from './models.js';
 
 // ================= basic setup =================
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -35,11 +37,16 @@ const postMat = new THREE.ShaderMaterial({
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 // ================= persistent data =================
-const DEFAULT_SAVE = { v: 1, unlocked: 0, best: 0, coins: 3, stickers: 0, totalCorrect: 0, won: false, daily: {}, settings: { sound: true, vol: 0.8, sens: 1, quality: 'auto' } };
+const DEFAULT_SAVE = { v: 2, rooms: [0, 0, 0, 0, 0, 0], done: [0, 0, 0, 0, 0, 0], puz: [0, 0, 0, 0, 0, 0], inv: { keys: 0, torch: 0, candle: 0 }, pages: 0, comp: 0, unlocked: 0, best: 0, coins: 3, stickers: 0, totalCorrect: 0, won: false, daily: {}, settings: { sound: true, vol: 0.8, sens: 1, quality: 'auto' } };
 let save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
 async function loadSave() {
   const d = await SDK.load();
-  if (d && d.v === 1) { save = Object.assign({}, save, d); save.settings = Object.assign({}, DEFAULT_SAVE.settings, d.settings || {}); }
+  if (d && (d.v === 1 || d.v === 2)) {
+    save = Object.assign({}, save, d); save.settings = Object.assign({}, DEFAULT_SAVE.settings, d.settings || {});
+    if (d.v === 1) { save.v = 2; for (let i = 0; i < 5; i++) if (i < (d.unlocked || 0)) { save.rooms[i] = 255; save.done[i] = 1; } }
+    ['rooms', 'done', 'puz'].forEach(k => { if (!Array.isArray(save[k]) || save[k].length !== 6) save[k] = [0, 0, 0, 0, 0, 0]; });
+    save.inv = Object.assign({ keys: 0, torch: 0, candle: 0 }, save.inv || {});
+  }
 }
 let saveTimer = 0;
 function persist(now = false) {
@@ -52,7 +59,7 @@ function quality() { const q = save.settings.quality; return q === 'auto' ? (isM
 function applyQuality() {
   const q = quality(); const dpr = window.devicePixelRatio || 1;
   renderer.setPixelRatio(Math.min(dpr, q === 'high' ? 2 : q === 'med' ? 1.5 : 1));
-  renderer.shadowMap.enabled = q !== 'low';
+  renderer.shadowMap.enabled = q !== 'low'; setLowModels(q === 'low');
   onResize();
 }
 
@@ -107,7 +114,7 @@ ui.innerHTML = `
   <button class="btn" data-back>↩ वापस</button></div></div>
 <div id="credits" class="panel hidden"><div class="box"><h2>क्रेडिट्स</h2><div id="credlist">लोड हो रहा है…</div><button class="btn" data-back>↩ वापस</button></div></div>
 <div id="pause" class="panel hidden"><div class="box"><h2>⏸ रुका हुआ</h2>
-  <button class="btn red" id="pResume">▶ जारी रखें</button><button class="btn" id="pRestart">↻ कमरा फिर से शुरू करें</button>
+  <button class="btn red" id="pResume">▶ जारी रखें</button><button class="btn" id="pRestart">↻ कमरे के दरवाज़े पर लौटें</button>
   <button class="btn" id="pSettings">⚙ सेटिंग्स</button><button class="btn" id="pMenu">🏠 मुख्य मेनू</button></div></div>
 <div id="q" class="panel hidden"><div class="box">
   <div id="qhead"><span id="qroom"></span><span id="qcount"></span></div>
@@ -122,10 +129,12 @@ ui.innerHTML = `
   <button class="btn red" id="cRetry">↻ फिर से कोशिश करें</button><button class="btn" id="cMenu">🏠 मुख्य मेनू</button></div></div>
 <div id="win" class="panel hidden"><div class="box"><h2 id="winTitle">🌅 भोर हो गई… श्राप टूट गया!</h2><p id="winText" style="text-align:center"></p>
   <button class="btn red" id="wMenu">🏠 मुख्य मेनू</button></div></div>
+<div id="page" class="panel hidden"><div class="box parch"><h2 id="pgTitle"></h2><p id="pgText"></p><p class="menu-hint" id="pgCount"></p><button class="btn red" id="pgClose">✔ आगे बढ़ें</button></div></div>
+<div id="cine" class="hidden"><div class="bar top"></div><div class="bar bot"></div><div id="cineText"></div><button class="btn small" id="cineSkip">छोड़ें ⏭</button></div>
 <div id="flash"></div>
 <div id="fade"></div>`;
 const $ = id => document.getElementById(id);
-const panels = ['menu', 'rooms', 'how', 'settings', 'credits', 'pause', 'q', 'fb', 'caught', 'win'];
+const panels = ['menu', 'rooms', 'how', 'settings', 'credits', 'pause', 'q', 'fb', 'caught', 'win', 'page'];
 let panelStack = [];
 function show(id, push = false) {
   if (push) { const cur = panels.find(p => !$(p).classList.contains('hidden')); if (cur) panelStack.push(cur); } else panelStack = [];
@@ -166,44 +175,109 @@ const lanternLight = new THREE.PointLight(0xffa04a, 2.5, 10, 2); camera.add(lant
 const handTorch = buildTorch(true); handTorch.visible = false; camera.add(handTorch);
 const handCandle = buildCandle(true); handCandle.visible = false; camera.add(handCandle);
 
-function disposeRoom(R) {
-  if (!R) return; scene.remove(R.group);
-  R.group.traverse(o => {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m.userData && m.userData.shared) return; if (m.map && m.map.isCanvasTexture && !m.map.userData.shared) m.map.dispose(); m.dispose(); }); }
-    if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose();
-  });
-}
-let loadToken = 0;
-async function loadRoom(idx) {
-  const my = ++loadToken;
-  G.building = true;
-  builder.quality = quality();
-  const [R, qs] = await Promise.all([builder.build(idx), idx === 5 ? null : getBank(ROOMS[idx].file)]);
-  if (my !== loadToken) { disposeRoom(R); return G.room; }
-  disposeRoom(G.room); G.room = R; scene.add(R.group);
-  if (idx !== 5) G.deck = new Deck(qs.length ? qs : await getBank('boss'));
-  scene.fog.color.setHex(R.def.fog);
-  G.roomIdx = idx; G.pos.copy(R.spawn); G.yaw = 0; G.pitch = 0; // facing -z (into the room)
-  G.oil = 100; G.streak = 0; G.target = null; G.inv.keys = 0; G.pops = []; G.keyAnims = []; G.gauntlet = null; G.spiritRush = 0; G.winT = 0; G.shake = 0;
-  spirit.position.set(0, 0, -ROOM_L / 2 + 1.5); spirit.visible = idx === 5; spirit.scale.setScalar(1);
-  R.group.updateMatrixWorld(true);
-  renderer.shadowMap.needsUpdate = true;
-  G.building = false;
-  return R;
-}
 
+const Z = { hub: null, rooms: [], building: {}, active: -1, ghost: null, pages: [], scareT: 25, doorSlamDone: {} };
+G.decks = [];
+const ROOM_ORDER = [0, 3, 1, 4, 2, 5];
+const PL_PER_ROOM = 5;
+async function ensureHub() {
+  if (Z.hub) return Z.hub;
+  if (!Z.hubP) Z.hubP = (async () => {
+    builder.quality = quality();
+    const H = await buildHub(quality()); lowFx(H.group); scene.add(H.group); Z.hub = H;
+    H.pages.forEach(p => { if (save.pages & (1 << p.id)) p.obj.visible = false; Z.pages.push(p); });
+    // the patrolling ghost of the hall (no gore: a shadow with ember eyes)
+    const gh = buildSpirit(); gh.position.set(10, 0, 0); scene.add(gh);
+    Z.ghost = { obj: gh, dir: -1, x: 10, z: 0, speed: 1.05, spot: 0, stepT: 0, cool: 0, wait: 0, chase: 0 };
+    H.group.updateMatrixWorld(true); renderer.shadowMap.needsUpdate = true;
+    refreshGate();
+    return H;
+  })();
+  return Z.hubP;
+}
+function ensureRoom(idx) {
+  if (Z.rooms[idx]) return Promise.resolve(Z.rooms[idx]);
+  if (Z.building[idx]) return Z.building[idx];
+  Z.building[idx] = (async () => {
+    builder.quality = quality();
+    const [R, qs] = await Promise.all([builder.build(idx), idx === 5 ? null : getBank(ROOMS[idx].file)]);
+    if (idx !== 5) G.decks[idx] = new Deck(qs.length ? qs : await getBank('boss'));
+    padLights(R, PL_PER_ROOM);
+    placeRoom(R, idx); applyRoomSave(R);
+    // lore page for this room sits at the end of the passage behind the big door (boss: beside the altar)
+    const pid = idx === 5 ? 7 : 2 + idx;
+    if (pid < 8 && !(idx === 5 && false)) {
+      const lp = idx === 5 ? new THREE.Vector3(1.4, 1.1, -2) : R.passageEnd.clone().add(new THREE.Vector3(0, 0, 0.4));
+      const pg = makePage(pid, R.group, lp.x, lp.y, lp.z); pg.room = idx; R.group.updateMatrixWorld(true); pg.obj.getWorldPosition(pg.wpos);
+      if (save.pages & (1 << pid)) pg.obj.visible = false; Z.pages.push(pg);
+    }
+    lowFx(R.group); R.group.visible = false; scene.add(R.group); Z.rooms[idx] = R;
+    refreshGate();
+    return R;
+  })();
+  return Z.building[idx];
+}
+async function buildAllRooms(first) {
+  const order = [first].concat(ROOM_ORDER.filter(i => i !== first));
+  for (const i of order) { try { await ensureRoom(i); } catch (e) { console.info('room build failed', i, e); SDK.warn(); } }
+}
+// restore opened locks / finished rooms from the save (no animation)
+function applyRoomSave(R) {
+  const mask = save.rooms[R.idx] || 0;
+  R.locks.forEach((l, i) => {
+    if (!l || !(mask & (1 << i))) return;
+    l.state = 'open'; l.popped = true; l.glow.material.opacity = 0.45; l.ring.material.color.setHex(0x40ff70);
+    if (l.type === 'padlock') { l.done = true; l.pt = 99; const P = l.pad; P.pivot.position.y = -1.42; P.pivot.rotation.set(Math.PI / 2, 0, 1.4); P.key.visible = true; }
+    else { l.anim = 1; if (l.gapCol) l.gapCol.disabled = true; if (l.type === 'door') l.pivot.rotation.y = l.openRot; else if (l.type === 'chest') l.pivot.rotation.x = l.openRotX; else l.book.userData.setOpen(1); }
+  });
+  const n = R.locks.filter(x => x && x.state === 'open').length;
+  if (R.regions) for (let k = 0; k < n && k < R.regions.length; k++) R.regions[k].userData.lit = 1;
+  const pads = R.locks.filter(x => x && x.type === 'padlock' && x.done).length;
+  R.exit.sigils.forEach((sg, i) => sg.material.color.setHex(i < pads ? 0x40ff70 : 0x551010));
+  if (save.done[R.idx] && R.exit.chain) { R.exit.open = true; R.exit.col.disabled = true; R.exit.t = 1; R.exit.chain.visible = false; R.exit.panels.forEach(p => { p.pivot.rotation.y = p.s * 1.65; }); }
+  if (R.puzzle && save.puz[R.idx]) solvePuzzle(R, true);
+}
+function lowFx(g) { if (quality() === 'low') g.traverse(o => { if (o.userData && o.userData.fx) o.visible = false; }); }
+function setActive(idx) {
+  if (Z.active === idx || !Z.rooms[idx]) return;
+  if (Z.active >= 0 && Z.rooms[Z.active]) Z.rooms[Z.active].group.visible = false;
+  Z.active = idx; const R = Z.rooms[idx]; R.group.visible = true; G.room = R; G.roomIdx = idx; G.deck = G.decks[idx] || null;
+  renderer.shadowMap.needsUpdate = true;
+}
+function zoneOf(p) {
+  if (p.z > HALL.z0 - 0.05 && p.z < HALL.z1 + 0.05 && p.x > HALL.x0 && p.x < HALL.x1) return -1;
+  if (p.z <= HALL.z0 - 0.05 && p.z > HALL.z0 - 1.6 && Math.abs(Math.abs(p.x) - 7.5) < 1.2) return -1; // alcoves
+  if (p.z >= HALL.z1 + 0.05 && p.z < HALL.z1 + 1.6 && Math.abs(Math.abs(p.x) - 7.5) < 1.2) return -1;
+  for (let i = 0; i < 6; i++) { const R = Z.rooms[i]; if (R && p.x >= R.bounds.minX && p.x <= R.bounds.maxX && p.z >= R.bounds.minZ && p.z <= R.bounds.maxZ) return i; }
+  return -1;
+}
+function bossOpen() { return save.done.slice(0, 5).every(Boolean); }
+function refreshGate() {
+  const H = Z.hub; if (!H) return;
+  const gd = H.doors[5]; if (gd && gd.seals) gd.seals.forEach((s, k) => s.material.color.setHex(save.done[k] ? 0x40ff80 : 0x401010));
+  H.doors.forEach((d, i) => { if (d.tick) d.tick.visible = !!save.done[i]; });
+}
+function roomDone(i) { return !!save.done[i]; }
+function respawnTo(idx) {
+  // idx = -1 -> hall spawn; else just outside that room's door in the hall
+  if (idx < 0 || !Z.hub) { const H = Z.hub; G.pos.copy(H.spawn); G.yaw = H.spawnYaw; G.pitch = 0; return; }
+  const p = PLACES[idx]; G.pos.set(p.x, 1.6, p.s < 0 ? HALL.z0 + 2.2 : HALL.z1 - 2.2); G.yaw = p.s < 0 ? 0 : Math.PI; G.pitch = 0;
+}
 // ================= HUD =================
 function updateHUD() {
   $('oil').style.width = Math.max(0, G.oil) + '%';
   $('score').textContent = G.score; $('streak').textContent = G.streak; $('coins').textContent = save.coins;
   const R = G.room;
   if (!R) return;
-  $('roomname').textContent = G.mode === 'daily' ? '🌑 दैनिक श्राप · ' + istDateKey() : `${R.def.name} — ${R.def.sub}`;
+  const inHub = Z.zone === -1 && G.mode !== 'daily';
+  $('roomname').textContent = G.mode === 'daily' ? '🌑 दैनिक श्राप · ' + istDateKey() : inHub ? `मुख्य हॉल · मुहरें ${save.done.slice(0, 5).filter(Boolean).length}/5 · 📜 ${popcount(save.pages)}/8` : `${R.def.name} — ${R.def.sub}` + (roomDone(R.idx) ? ' ✓' : '');
+  if (inHub) { $('locks').textContent = bossOpen() ? '⛓ तहखाने का फाटक खुला है!' : `🚪 किसी भी कमरे में जाएँ · 🔑 ${G.inv.keys}`; updateInv(); return; }
   if (G.mode === 'daily' || R.idx === 5) $('locks').textContent = G.gauntlet ? `प्रश्न ${Math.min(G.gauntlet.i + 1, G.gauntlet.qs.length)}/${G.gauntlet.qs.length}` : 'वेदी तक जाएँ';
   else { const n = R.locks.filter(l => l.type === 'padlock' && l.state === 'open').length; $('locks').textContent = R.exit.open ? '🚪 बड़ा दरवाज़ा खुला!' : `🔒 बड़े ताले: ${n}/3 · 🔑 ${G.inv.keys}`; }
   updateInv();
 }
+function popcount(n) { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; }
+function saveInv() { save.inv = { keys: G.inv.keys, torch: G.inv.torch, candle: G.inv.candle }; persist(); }
 function updateInv() {
   const I = G.inv;
   $('nTorch').textContent = I.torch; $('nCandle').textContent = I.candle; $('nKey').textContent = I.keys; $('nSticker').textContent = save.stickers || 0;
@@ -220,7 +294,7 @@ function setLight(k, quiet) {
   if (k === 'lantern') { I.active = 'lantern'; updateInv(); return; }
   if (I.burn[k] <= 0) {
     if (I[k] <= 0) { if (!quiet) toast(k === 'torch' ? '🔥 मशाल नहीं है — संदूक/अलमारी खोलकर ढूँढें' : '🕯️ मोमबत्ती नहीं है — संदूक/अलमारी खोलकर ढूँढें'); return; }
-    I[k]--; I.burn[k] = BURN[k]; audio.ignite();
+    I[k]--; I.burn[k] = BURN[k]; audio.ignite(); saveInv();
     if (!quiet) toast(k === 'torch' ? '🔥 मशाल जली — 90 सेकंड तेज़ रोशनी' : '🕯️ मोमबत्ती जली — 60 सेकंड रोशनी', 2);
   }
   I.active = k; updateInv();
@@ -262,7 +336,7 @@ function collectItem(kind) {
   else if (kind === 'oil') G.oil = Math.min(100, G.oil + 30);
   else if (kind === 'sticker') { save.stickers = (save.stickers || 0) + 1; persist(); }
   else if (kind === 'coin') { if (save.coins < 9) save.coins++; persist(); }
-  toast(msg, 2.4); updateHUD();
+  toast(msg, 2.4); saveInv(); updateHUD();
   const slot = kind === 'key' ? 'slKey' : kind === 'torch' ? 'slTorch' : kind === 'candle' ? 'slCandle' : null;
   if (slot) { const el = $(slot); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
@@ -276,7 +350,7 @@ function updatePops(dt, t) {
     else if (p.t < 2.0) { o.scale.setScalar(1); o.position.copy(p.origin); o.position.y += 0.55 + Math.sin((p.t - 0.6) * 4) * 0.04; o.rotation.y += dt * 2.2; }
     else if (p.t < 2.55) {
       const k = (p.t - 2.0) / 0.55, e = k * k;
-      camera.getWorldPosition(_cv); camera.getWorldDirection(_fw); _cv.addScaledVector(_fw, 0.5); _cv.y -= 0.3;
+      camera.getWorldPosition(_cv); camera.getWorldDirection(_fw); _cv.addScaledVector(_fw, 0.5); _cv.y -= 0.3; G.room.group.worldToLocal(_cv);
       if (!p.from) p.from = o.position.clone();
       o.position.lerpVectors(p.from, _cv, e); o.scale.setScalar(1 - 0.75 * e); o.rotation.y += dt * 8;
     } else {
@@ -288,18 +362,23 @@ function updatePops(dt, t) {
 }
 
 // ================= flow =================
-async function startStory(idx) {
+async function startStory(idx, toRoomDoor = false) {
   audio.init(); applyAudio();
   hideAll(); await fade(1, 'अंधेरा गहरा रहा है…');
-  G.mode = 'story'; if (idx === 0) G.score = 0;
-  G.inv.torch = 0; G.inv.candle = 0; G.inv.burn.torch = 0; G.inv.burn.candle = 0; G.inv.active = 'lantern';
-  await loadRoom(idx);
-  enterPlay();
-  await fade(0);
-  toast(`${ROOMS[idx].name}: ${ROOMS[idx].sub}`, 3);
-  if (idx === 4) setTimeout(() => audio.gavel(), 600);
-  if (idx === 5) setTimeout(() => toast('वेदी के पास जाएँ… अंतिम श्राप इंतज़ार कर रहा है', 3.5), 3200);
+  G.mode = 'story'; G.score = G.score || 0;
+  const I = G.inv; I.keys = save.inv.keys | 0; I.torch = save.inv.torch | 0; I.candle = save.inv.candle | 0; I.burn.torch = 0; I.burn.candle = 0; I.active = 'lantern';
+  G.oil = 100; G.streak = 0; G.gauntlet = null; G.pops = []; G.winT = 0; G.ending = null;
+  await ensureHub();
+  const first = toRoomDoor ? idx : nearestUnfinished();
+  await ensureRoom(first); setActive(first);
+  if (toRoomDoor) respawnTo(idx); else respawnTo(-1);
+  Z.zone = zoneOf(G.pos);
+  enterPlay(); await fade(0);
+  buildAllRooms(first);
+  if (!popcount(save.pages)) setTimeout(() => toast('📜 हॉल में एक पुराना पन्ना चमक रहा है… पढ़ें', 3.5), 1200);
+  else toast(toRoomDoor ? `${ROOMS[idx].name} का दरवाज़ा` : 'मुख्य हॉल — कोई भी कमरा चुनें', 3);
 }
+function nearestUnfinished() { for (const i of ROOM_ORDER) if (i < 5 && !save.done[i]) return i; return bossOpen() ? 5 : 0; }
 async function startDaily() {
   audio.init(); applyAudio();
   hideAll(); await fade(1, 'आज का श्राप जाग रहा है…');
@@ -307,11 +386,13 @@ async function startDaily() {
   const key = istDateKey(); const seed = parseInt(key.replace(/-/g, ''), 10);
   const pool = banks.flat().slice().sort((a, b) => String(a.id).localeCompare(String(b.id)));
   const qs = shuffle(pool, mulberry32(seed)).slice(0, 10);
-  G.mode = 'daily'; G.score = 0;
-  await loadRoom(5);
+  G.mode = 'daily'; G.score = 0; G.oil = 100; G.gauntlet = null; G.winT = 0; G.ending = null;
+  await ensureHub(); await ensureRoom(5); setActive(5);
+  const R = Z.rooms[5]; G.pos.copy(R.wentry); G.yaw = PLACES[5].s < 0 ? 0 : Math.PI; G.pitch = 0; Z.zone = 5;
   G.dailyQs = qs;
   enterPlay(); await fade(0);
   toast('दैनिक श्राप: वेदी के पास जाकर 10 प्रश्न शुरू करें', 3.5);
+  buildAllRooms(5);
 }
 function enterPlay() { G.state = 'play'; $('hud').classList.remove('hidden'); $('touchhelp').classList.toggle('hidden', !isTouch); updateHUD(); }
 function toMenu() {
@@ -319,8 +400,8 @@ function toMenu() {
   refreshMenu(); show('menu');
 }
 function refreshMenu() {
-  const u = Math.min(save.unlocked, 5);
-  $('bContinue').textContent = u > 0 ? `▶ जारी रखें (${ROOMS[u].name})` : '▶ खेल शुरू करें';
+  const nd = save.done.filter(Boolean).length + popcount(save.rooms.reduce((a, b) => a | b, 0));
+  $('bContinue').textContent = nd > 0 ? `▶ जारी रखें (मुहरें ${save.done.slice(0, 5).filter(Boolean).length}/5)` : '▶ खेल शुरू करें';
   const d = save.daily[istDateKey()];
   $('menuStats').textContent = `सर्वश्रेष्ठ: ${save.best} अंक · कुल सही: ${save.totalCorrect}` + (d !== undefined ? ` · आज का श्राप: ${d}/10` : '') + (save.stickers ? ` · 🏅 निशान: ${save.stickers}` : '') + (save.won ? ' · 🌅 श्राप तोड़ा' : '');
 }
@@ -393,7 +474,7 @@ function afterFeedback() {
 }
 function openLock(l) {
   const R = G.room;
-  l.state = 'open';
+  l.state = 'open'; save.rooms[R.idx] = (save.rooms[R.idx] || 0) | (1 << l.i); persist();
   if (l.type === 'padlock') { G.inv.keys = Math.max(0, G.inv.keys - 1); l.pt = 0.0001; l.pad.key.visible = true; audio.keyTurn(); }
   else { l.anim = 0.0001; if (l.type === 'book') audio.pageFlip(5); else audio.creak(); if (l.gapCol) l.gapCol.disabled = true; }
   const n = R.locks.filter(x => x.state === 'open').length;
@@ -406,7 +487,8 @@ function openLock(l) {
 function openExit() {
   const R = G.room; if (R.exit.open) return;
   R.exit.open = true; R.exit.col.disabled = true; R.exit.chainT = 0.0001;
-  setTimeout(() => { audio.bigCreak(); toast('🚪 बड़ा दरवाज़ा धीरे-धीरे खुल रहा है… आगे गलियारे में बढ़ें', 3.5); }, 700);
+  save.done[R.idx] = 1; save.unlocked = Math.max(save.unlocked, save.done.filter(Boolean).length); if (G.score > save.best) save.best = G.score; SDK.sendScore(save.best); persist(true); refreshGate();
+  setTimeout(() => { audio.bigCreak(); toast(bossOpen() ? '⛓ पाँचों मुहरें मिल गईं! हॉल में तहखाने का लोहे का फाटक खुल गया' : `🏅 ${R.def.name} पूरा! मुहर मिली (${save.done.slice(0, 5).filter(Boolean).length}/5) — पीछे के गलियारे में पन्ना पढ़ें, फिर हॉल से दूसरे कमरे में जाएँ`, 4.5); }, 700);
   updateHUD();
 }
 function startGauntlet() {
@@ -434,14 +516,14 @@ function finishGauntlet() {
     $('winTitle').textContent = '🌑 दैनिक श्राप पूरा!';
     $('winText').innerHTML = `आज के 10 प्रश्नों में सही: <b>${g.correct}/10</b><br>अंक: ${G.score}<br>कल फिर नया श्राप जागेगा…`;
   } else {
-    save.won = true; save.unlocked = 5;
+    save.won = true; save.unlocked = 6;
     $('winTitle').textContent = '🌅 भोर हो गई… श्राप टूट गया!';
     $('winText').innerHTML = `खिड़कियों से सुबह की पहली किरण आई और आत्मा धुएँ में बदलकर गायब हो गई।<br>आप लाइब्रेरी से आज़ाद हैं — और HSSC के लिए और भी तैयार!<br><br>अंतिम अंक: <b>${G.score}</b>`;
     audio.win(); G.winT = 0.0001;
   }
   if (G.score > save.best) save.best = G.score;
   SDK.sendScore(save.best); persist(true);
-  G.state = 'win'; setTimeout(() => show('win'), g.daily ? 200 : 2200);
+  if (g.daily) { G.state = 'win'; setTimeout(() => show('win'), 200); } else { G.state = 'ending'; G.ending = { t: 0, from: G.pos.clone(), yaw: G.yaw }; hideAll(); $('hud').classList.add('hidden'); $('cine').classList.remove('hidden'); }
 }
 function caught() {
   G.state = 'caught'; G.caughtT = 0; audio.scream(); exitPointer();
@@ -451,21 +533,9 @@ function caught() {
     const key = istDateKey(); save.daily[key] = Math.max(save.daily[key] || 0, G.gauntlet.correct); persist();
   }
   if (G.score > save.best) { save.best = G.score; SDK.sendScore(save.best); persist(); }
-  $('caughtInfo').textContent = G.mode === 'daily' ? `आज के श्राप में सही: ${G.gauntlet ? G.gauntlet.correct : 0}/10` : `${ROOMS[G.roomIdx].name} फिर से शुरू होगा।`;
+  $('caughtInfo').textContent = G.mode === 'daily' ? `आज के श्राप में सही: ${G.gauntlet ? G.gauntlet.correct : 0}/10` : 'खुले ताले, चाबियाँ और पन्ने सुरक्षित हैं — आप हॉल में फिर से जागेंगे।';
   setTimeout(() => { if (G.state === 'caught') show('caught'); }, 1500);
 }
-async function exitRoom() {
-  G.state = 'transition'; exitPointer();
-  save.unlocked = Math.max(save.unlocked, G.roomIdx + 1);
-  if (G.score > save.best) save.best = G.score; SDK.sendScore(save.best); persist(true);
-  const next = G.roomIdx + 1;
-  await fade(1, 'गलियारा… अगला कमरा');
-  await loadRoom(next); enterPlay(); await fade(0);
-  toast(`${ROOMS[next].name}: ${ROOMS[next].sub}`, 3);
-  if (next === 4) setTimeout(() => audio.gavel(), 500);
-  if (next === 5) setTimeout(() => toast('वेदी के पास जाएँ… अंतिम श्राप इंतज़ार कर रहा है', 3.5), 3200);
-}
-
 // ================= input =================
 const keys = {};
 const move = { x: 0, y: 0 };
@@ -524,8 +594,12 @@ function interact() {
   if (G.state !== 'play' || !G.target) return;
   audio.init(); audio.resume();
   if (G.target === 'altar') { if (!G.gauntlet) startGauntlet(); return; }
+  if (G.target.page) { readPage(G.target.page); return; }
+  if (G.target.door) { const d = G.target.door; if (d.boss && !bossOpen()) { toast(`⛓ फाटक बंद है — पाँचों कमरों की मुहरें चाहिए (${save.done.slice(0, 5).filter(Boolean).length}/5)`, 3); audio.tick(); } else toast('कमरा तैयार हो रहा है…', 1.5); return; }
+  if (G.target.puzzle) { usePuzzle(G.target); return; }
   const l = G.target;
   if (l.type === 'padlock' && G.inv.keys <= 0) { toast('🔑 पहले चाबी ढूँढें — संदूकों और किताब में चाबियाँ छिपी हैं', 3); audio.tick(); return; }
+  if (!G.deck) { toast('प्रश्न लोड हो रहे हैं…', 1.5); return; }
   const q = G.deck.draw();
   openQuestion(q, l, { count: l.type === 'padlock' ? `बड़ा ताला ${l.i - 4}/3 · 🔑 चाबी + सही उत्तर` : { door: 'अलमारी का दरवाज़ा', chest: 'संदूक', book: 'जंजीर वाली किताब' }[l.type] });
 }
@@ -533,13 +607,14 @@ function pauseGame() { if (G.state !== 'play') return; G.state = 'paused'; exitP
 
 // ================= buttons =================
 const on = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); audio.init(); applyAudio(); fn(); });
-on('bContinue', () => startStory(Math.min(save.unlocked, 5)));
+on('bContinue', () => startStory(0, false));
+on('pgClose', () => { hideAll(); G.state = 'play'; updateHUD(); });
 on('bRooms', () => {
   const box = $('roomBtns'); box.innerHTML = '';
   ROOMS.forEach((r, i) => {
-    const b = document.createElement('button'); b.className = 'btn'; const lockd = i > save.unlocked;
-    b.innerHTML = `<span>${lockd ? '🔒' : '🚪'} ${r.name}</span><span style="opacity:.7;font-size:.8em">${r.sub}</span>`; b.disabled = lockd;
-    b.addEventListener('click', () => { audio.init(); startStory(i); }); box.appendChild(b);
+    const b = document.createElement('button'); b.className = 'btn'; const lockd = i === 5 && !bossOpen();
+    b.innerHTML = `<span>${lockd ? '🔒' : save.done[i] ? '✅' : '🚪'} ${r.name}</span><span style="opacity:.7;font-size:.8em">${r.sub}</span>`; b.disabled = lockd;
+    b.addEventListener('click', () => { audio.init(); startStory(i, true); }); box.appendChild(b);
   });
   show('rooms', true);
 });
@@ -560,11 +635,62 @@ on('pausebtn', pauseGame);
 for (const k of ['lantern', 'torch', 'candle']) { const el = $('sl' + k[0].toUpperCase() + k.slice(1)); el.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); on(el.id, () => { if (G.state === 'play') setLight(k); }); }
 $('act').addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
 on('act', interact);
+function readPage(pg) {
+  const P = PAGES[pg.id]; pg.obj.visible = false; save.pages |= (1 << pg.id); persist(); audio.pageFlip(3);
+  $('pgTitle').textContent = P.t; $('pgText').textContent = P.b; $('pgCount').textContent = `श्राप के पन्ने: ${popcount(save.pages)}/8`;
+  G.state = 'reading'; exitPointer(); show('page');
+  if (popcount(save.pages) === 8) { save.coins = Math.min(9, save.coins + 2); persist(); }
+}
+function solvePuzzle(R, silent) {
+  const P = R.puzzle; if (P.solved) return; P.solved = true;
+  if (P.kind === 'braziers') { P.braz.forEach(b => { b.lit = true; b.fl.visible = true; }); P.light.intensity = 30; }
+  if (P.kind === 'compass') { P.comp.position.set(0, 1.03, -1.25); P.comp.visible = true; P.socket.material.color.setHex(0x60ff90); }
+  if (P.kind === 'stones') { P.plinths.forEach((p, k) => setStone(P, k, P.answer[k])); }
+  const b = R.bonus; if (!b) return;
+  if (silent || save.puz[R.idx] > 1) { b.state = 'open'; b.anim = 1; b.popped = true; b.pivot.rotation.x = b.openRotX; b.glow.material.opacity = 0.4; b.ring.visible = false; b.rune.visible = false; return; }
+  b.state = 'open'; b.anim = 0.0001; b.rune.visible = false; audio.creak(); audio.unlock();
+  save.puz[R.idx] = 2; persist();
+  toast('✨ पहेली हल! छिपा हुआ संदूक खुल रहा है…', 3);
+}
+function setStone(P, k, name) {
+  P.names[k] = name; const lb = P.plinths[k].lb; const old = lb.material.map;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 110; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 52px ${FONT}`; g.fillStyle = '#ffd890'; g.shadowColor = '#000'; g.shadowBlur = 6; g.fillText(name, 128, 58);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; lb.material.map = t; lb.material.needsUpdate = true; if (old) old.dispose();
+}
+function usePuzzle(o) {
+  const R = G.room, P = o.puzzle; audio.init();
+  if (P.kind === 'braziers') {
+    const b = P.braz[o.idx]; if (b.lit) return;
+    if (G.inv.active !== 'torch') { toast('🔥 पहले मशाल जलाएँ (ऊपर 🔥 खाने पर टैप करें)', 3); audio.tick(); return; }
+    const need = P.braz.map(x => x.year).sort((a, c) => a - c)[P.order.length];
+    b.lit = true; b.fl.visible = true; P.order.push(b.year); audio.braz(o.wpos.x, 1, o.wpos.z); P.light.intensity = 10 * P.order.length;
+    if (b.year !== need) {
+      setTimeout(() => { P.braz.forEach(x => { x.lit = false; x.fl.visible = false; }); P.order = []; P.light.intensity = 0; audio.whisper3d(o.wpos.x, 1.5, o.wpos.z, 0.7); toast('💨 गलत क्रम! आत्मा ने अंगीठियाँ बुझा दीं — युद्धों का सही क्रम सोचो', 3.5); }, 700);
+      return;
+    }
+    if (P.order.length === 3) { save.puz[R.idx] = 1; persist(); solvePuzzle(R); }
+    else toast(`🔥 ${b.year} — सही! अगली अंगीठी…`, 2);
+    return;
+  }
+  if (P.kind === 'compass') {
+    if (o.idx === 0) { P.has = true; P.comp.visible = false; audio.pickup(); toast('🧭 पीतल का कम्पास मिला! इसे नक्शे की मेज़ पर उत्तर के निशान पर रखें', 3.5); return; }
+    if (o.idx === 1 && P.has) { P.has = false; save.puz[R.idx] = 1; persist(); solvePuzzle(R); }
+    return;
+  }
+  if (P.kind === 'stones') {
+    const cur = P.names[o.idx], opts = P.options; setStone(P, o.idx, opts[(opts.indexOf(cur) + 1) % opts.length]); audio.thunk();
+    if (P.names.every((n, k) => n === P.answer[k])) { save.puz[R.idx] = 1; persist(); solvePuzzle(R); }
+  }
+}
 async function restartRoom() {
   hideAll(); await fade(1, 'फिर से…');
-  if (G.mode === 'daily') { await loadRoom(5); enterPlay(); G.score = 0; }
-  else { await loadRoom(G.roomIdx); enterPlay(); }
-  await fade(0);
+  G.oil = 100; G.streak = 0; G.gauntlet = null; G.spiritRush = 0; G.shake = 0; G.pops = [];
+  if (G.mode === 'daily') { G.score = 0; const R = Z.rooms[5]; G.pos.copy(R.wentry); G.yaw = PLACES[5].s < 0 ? 0 : Math.PI; }
+  else if (G.state === 'caught' || Z.zone === -1) respawnTo(-1);
+  else { const R = Z.rooms[Z.active]; G.pos.copy(R.wspawn); G.yaw = PLACES[Z.active].s < 0 ? 0 : Math.PI; G.pitch = 0; }
+  if (Z.ghost) { Z.ghost.x = 18; Z.ghost.chase = 0; Z.ghost.spot = 0; }
+  spirit.position.set(G.pos.x, 0, G.pos.z + 12);
+  enterPlay(); await fade(0);
 }
 function syncSettings() {
   const s = save.settings; $('sSound').textContent = s.sound ? 'चालू' : 'बंद'; $('sVol').value = s.vol; $('sSens').value = s.sens; $('sQual').value = s.quality;
@@ -575,7 +701,7 @@ $('sSens').addEventListener('input', e => { save.settings.sens = +e.target.value
 $('sQual').addEventListener('change', e => { save.settings.quality = e.target.value; applyQuality(); persist(); });
 on('sReset', () => {
   if (!confirm('सारी प्रगति मिटा दें?')) return;
-  const st = save.settings; save = JSON.parse(JSON.stringify(DEFAULT_SAVE)); save.settings = st; persist(true); refreshMenu(); toast('प्रगति मिटा दी गई');
+  const st = save.settings; save = JSON.parse(JSON.stringify(DEFAULT_SAVE)); save.settings = st; persist(true); refreshMenu(); toast('प्रगति मिटा दी गई'); setTimeout(() => location.reload(), 600);
 });
 let creditsLoaded = false;
 function loadCredits() {
@@ -600,9 +726,13 @@ window.addEventListener('error', () => SDK.error());
 
 // ================= simulation =================
 const tmpV = new THREE.Vector3();
+function* allColliders() {
+  if (Z.hub) { yield* Z.hub.colliders; }
+  for (const R of Z.rooms) if (R && Math.abs(G.pos.x - (R.bounds.minX + R.bounds.maxX) / 2) < 14 && (Z.zone === R.idx || Math.abs(G.pos.z) < 8)) yield* R.wcol;
+}
 function collide(p, r) {
-  const R = G.room; if (!R) return;
-  for (let it = 0; it < 2; it++) for (const c of R.colliders) {
+  if (!Z.hub) return;
+  for (let it = 0; it < 2; it++) for (const c of allColliders()) {
     if (c.disabled) continue;
     const cx = Math.max(c.minX, Math.min(p.x, c.maxX)), cz = Math.max(c.minZ, Math.min(p.z, c.maxZ));
     const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
@@ -627,6 +757,7 @@ function updatePlay(dt, t) {
   const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw), rx = Math.cos(G.yaw), rz = -Math.sin(G.yaw);
   G.pos.x += (fx * my + rx * mx) * speed * dt; G.pos.z += (fz * my + rz * mx) * speed * dt;
   collide(G.pos, 0.33);
+  updateZones(dt, t);
   const moving = Math.hypot(mx, my) > 0.1;
   if (moving) { G.bob += dt * 9; G.stepT -= dt; if (G.stepT <= 0) { audio.step(); G.stepT = 0.48; } }
   // interaction target
@@ -637,19 +768,104 @@ function updatePlay(dt, t) {
     if (d > 2.4) return; const dot = (dx * vx + dz * vz) / (d || 1);
     if (dot < 0.5 && d > 0.9) return; const sc = d + (1 - dot) * 3; if (sc < best) { best = sc; G.target = obj; }
   };
-  if (R.idx === 5) { if (!G.gauntlet) consider(R.altar.pos, 'altar'); }
-  else R.locks.forEach(l => { if (l.state === 'locked') consider(l.group.position, l); });
+  if (Z.zone === 5 && R.idx === 5) { if (!G.gauntlet && R.altar.wpos) consider(R.altar.wpos, 'altar'); }
+  else if (Z.zone >= 0 && Z.zone === R.idx) { R.locks.forEach(l => { if (l && l.state === 'locked' && l.wpos) consider(l.wpos, l); }); (R.interacts || []).forEach(o => { if (o.label()) consider(o.wpos, o); }); }
+  for (const pg of Z.pages) if (pg.obj.visible && (pg.room === undefined || (pg.room === Z.zone && (pg.room === 5 || roomDone(pg.room))))) consider(pg.wpos, { page: pg });
+  if (Z.zone === -1 && Z.hub) Z.hub.doors.forEach(d => { if (d.open < 0.05 && (d.boss ? !bossOpen() : !Z.rooms[d.idx])) consider(new THREE.Vector3(d.x, 1, d.z), { door: d }); });
   const act = $('act');
   act.classList.toggle('hidden', !G.target);
-  if (G.target) act.textContent = G.target === 'altar' ? (G.mode === 'daily' ? '🌑 दैनिक श्राप शुरू करें' : '💀 अंतिम श्राप का सामना करें') : (G.target.type === 'padlock' ? (G.inv.keys > 0 ? '🔑 चाबी लगाएँ' : '🔒 चाबी चाहिए') : G.target.type === 'door' ? '🚪 दरवाज़ा खोलें' : G.target.type === 'chest' ? '🧰 संदूक खोलें' : '📖 किताब खोलें');
-  // exit trigger
-  if (R.exit.open && R.exit.t > 0.5 && G.pos.z < -ROOM_L / 2 - 2.0 && Math.abs(G.pos.x) < 1.3 && R.idx < 5) exitRoom();
+  if (G.target && (G.target.page || G.target.door || G.target.puzzle)) act.textContent = G.target.page ? '📜 पन्ना पढ़ें' : G.target.door ? (G.target.door.boss ? '⛓ फाटक बंद' : '⏳ तैयार हो रहा है') : G.target.label();
+  else if (G.target) act.textContent = G.target === 'altar' ? (G.mode === 'daily' ? '🌑 दैनिक श्राप शुरू करें' : '💀 अंतिम श्राप का सामना करें') : (G.target.type === 'padlock' ? (G.inv.keys > 0 ? '🔑 चाबी लगाएँ' : '🔒 चाबी चाहिए') : G.target.type === 'door' ? '🚪 दरवाज़ा खोलें' : G.target.type === 'chest' ? '🧰 संदूक खोलें' : '📖 किताब खोलें');
+  updateGhost(dt, t); updateScares(dt, t);
+  audio.setListener(G.pos.x, 1.6, G.pos.z, G.yaw);
+}
+function updateZones(dt, t) {
+  const H = Z.hub; if (!H) return;
+  const z = zoneOf(G.pos);
+  if (z !== Z.zone) {
+    Z.zone = z;
+    if (z >= 0) {
+      setActive(z); const R = Z.rooms[z];
+      if (!Z.doorSlamDone[z] && !roomDone(z)) { Z.doorSlamDone[z] = 1; setTimeout(() => { const d = H.doors[z]; if (Z.zone === z && d) { d.slam = 1.4; audio.slam(d.x, 1.5, d.z); G.shake = 0.35; toast('🚪 धड़ाम! पीछे दरवाज़ा बंद हो गया…', 2.2); } }, 1800); }
+      toast(`${R.def.name}: ${R.def.sub}` + (roomDone(z) ? ' ✓' : ''), 2.4);
+      if (z === 4) setTimeout(() => audio.gavel(), 500);
+      if (z === 5 && G.mode !== 'daily') setTimeout(() => toast('वेदी के पास जाएँ… अंतिम श्राप इंतज़ार कर रहा है', 3.5), 2200);
+    } else toast('मुख्य हॉल', 1.4);
+    updateHUD();
+  }
+  // which room should be loaded/visible: the one whose door is nearest while in the hall
+  if (z === -1) {
+    let best = -1, bd = 1e9; PLACES.forEach((p, i) => { const d = Math.abs(G.pos.x - p.x) + (Math.sign(G.pos.z || 1) === p.s ? 0 : 3); if (d < bd && Z.rooms[i]) { bd = d; best = i; } });
+    if (best >= 0 && Math.abs(G.pos.x - PLACES[best].x) < 6) setActive(best);
+  }
+  // auto doors
+  H.doors.forEach(d => {
+    const near = Math.hypot(G.pos.x - d.x, G.pos.z - d.z) < 3.4 || (Z.zone === d.idx && Math.hypot(G.pos.x - d.x, G.pos.z - d.z) < 9);
+    const allowed = Z.rooms[d.idx] && (!d.boss || bossOpen());
+    if (d.slam > 0) { d.slam -= dt; d.want = 0; } else d.want = near && allowed ? 1 : 0;
+    const sp = d.slam > 0 ? 6 : 1.6; const prev = d.open;
+    d.open += Math.sign(d.want - d.open) * Math.min(Math.abs(d.want - d.open), dt * sp);
+    if (prev !== d.open) {
+      const e = d.open < 0.5 ? 2 * d.open * d.open : 1 - Math.pow(-2 * d.open + 2, 2) / 2;
+      d.panels.forEach(p => { p.pivot.rotation.y = p.s * e * 1.55; });
+      if (d.bolt) d.bolt.visible = d.open < 0.1;
+      if (prev === 0 && d.open > 0 && d.slam <= 0) { if (d.boss) audio.bigCreak(); else audio.creak(); }
+      if (Math.floor(t * 10) % 3 === 0) renderer.shadowMap.needsUpdate = true;
+    }
+    d.col.disabled = d.open > 0.6;
+  });
+}
+// ---- the hall ghost: patrols, hunts you if you are seen in weak light; hide in alcoves or hold a torch ----
+const _gv = new THREE.Vector3();
+function hidden() { const H = Z.hub; return H && H.hides.some(h => G.pos.x > h.minX && G.pos.x < h.maxX && G.pos.z > h.minZ - 0.1 && G.pos.z < h.maxZ + 0.1); }
+function updateGhost(dt, t) {
+  const gh = Z.ghost; if (!gh) return; const o = gh.obj;
+  o.visible = G.mode !== 'daily' && !G.ending; if (!o.visible) return;
+  o.userData.update(t);
+  const inHall = Z.zone === -1, hide = hidden(), torch = G.inv.active === 'torch';
+  const dx = G.pos.x - gh.x, dz = G.pos.z - gh.z, d = Math.hypot(dx, dz);
+  const facing = gh.dir; const sees = inHall && !hide && d < 6.5 && (d < 2.2 || (dx * facing > 0 && Math.abs(dz) < 3.6));
+  gh.cool = Math.max(0, gh.cool - dt);
+  if (sees && torch && gh.cool <= 0) { gh.dir = -Math.sign(dx || 1); gh.chase = 0; gh.cool = 3; toast('🔥 मशाल की रोशनी से छाया पीछे हट गई!', 2); audio.whisper3d(gh.x, 1.6, gh.z, 0.6); }
+  else if (sees && !torch && gh.cool <= 0) { if (!gh.chase) { audio.whisper3d(gh.x, 1.6, gh.z, 0.8); toast('👁 छाया ने आपको देख लिया! आले में छिपें या मशाल जलाएँ', 2.6); } gh.chase = 3; }
+  if (gh.chase > 0 && (!inHall || hide)) gh.chase -= dt * 2; else if (gh.chase > 0) gh.chase -= dt * 0.3;
+  let sp = gh.speed;
+  if (gh.chase > 0 && inHall && !hide) {
+    sp = 1.9; const k = Math.min(1, sp * dt / (d || 1)); gh.x += dx * k; gh.z += dz * k; gh.dir = Math.sign(dx || 1);
+    G.oil = Math.max(0, G.oil - dt * 7); G.spiritRush = 0.3;
+    if (d < 1.0) { G.oil = Math.max(0, G.oil - 30); G.shake = 0.6; audio.scream(); gh.x = G.pos.x > 0 ? -20 : 20; gh.z = 0; gh.chase = 0; gh.cool = 6; toast('😱 छाया आपसे टकराई! तेल −30', 2.4); if (G.oil <= 0) caught(); }
+  } else {
+    gh.z += (0 - gh.z) * Math.min(1, dt * 0.8);
+    if (gh.wait > 0) gh.wait -= dt; else { gh.x += gh.dir * sp * dt; if (Math.abs(gh.x) > 21) { gh.x = Math.sign(gh.x) * 21; gh.dir *= -1; gh.wait = 2.5; } }
+  }
+  o.position.set(gh.x, 0.1 + Math.sin(t * 1.3) * 0.08, gh.z);
+  _gv.set(gh.x + gh.dir * 2, o.position.y, gh.z + (gh.chase > 0 ? dz * 0.3 : 0)); o.lookAt(_gv);
+  gh.stepT -= dt; if (gh.stepT <= 0) { gh.stepT = gh.chase > 0 ? 0.42 : 0.75; if (d < 16) audio.ghostStep(gh.x, 0.2, gh.z); }
+  if (Math.random() < dt * 0.04 && d < 14) audio.whisper3d(gh.x, 1.7, gh.z, 0.35);
+}
+// ---- occasional scripted scares: a book falls from a shelf, candles gutter ----
+const fallBooks = [];
+function updateScares(dt, t) {
+  Z.scareT -= dt;
+  if (Z.scareT <= 0 && G.state === 'play' && Z.zone >= 0 && G.room) {
+    Z.scareT = 45 + Math.random() * 40;
+    const R = G.room; const fwd = new THREE.Vector3(-Math.sin(G.yaw), 0, -Math.cos(G.yaw));
+    const p = G.pos.clone().addScaledVector(fwd, 2.5); p.x += (Math.random() - 0.5) * 1.5; p.y = 2.4;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.05), new THREE.MeshStandardMaterial({ color: 0x5a1a12, roughness: 0.8 }));
+    b.position.copy(p); b.castShadow = true; scene.add(b); fallBooks.push({ m: b, v: 0, r: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6), life: 6, landed: false });
+    audio.bookFall(p.x, 1.2, p.z); R.flickers.forEach(f => { f.dip = 1.2; });
+  }
+  for (let i = fallBooks.length - 1; i >= 0; i--) {
+    const f = fallBooks[i]; f.life -= dt;
+    if (!f.landed) { f.v += 9.8 * dt; f.m.position.y -= f.v * dt; f.m.rotation.x += f.r.x * dt; f.m.rotation.z += f.r.z * dt; if (f.m.position.y <= 0.03) { f.m.position.y = 0.03; f.m.rotation.set(-Math.PI / 2, f.m.rotation.y, 0); f.landed = true; G.shake = 0.15; } }
+    if (f.life <= 0) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); fallBooks.splice(i, 1); }
+  }
 }
 function updateSpirit(dt, t) {
   const R = G.room; if (!R) return;
   const boss = R.idx === 5;
-  const show = boss || G.oil < 100;
-  if (!show && G.state !== 'caught') { spirit.visible = false; return; }
+  const show = (boss || G.oil < 100) && Z.zone === R.idx && !G.ending;
+  if (!show && G.state !== 'caught') { spirit.visible = false; spirit.position.set(G.pos.x, 0, G.pos.z + 12); return; }
   spirit.visible = true;
   spirit.userData.update(t);
   if (G.state === 'caught') {
@@ -668,23 +884,26 @@ function updateSpirit(dt, t) {
   let d = target.length() || 1; target.multiplyScalar(1 / d);
   const want = boss && !G.gauntlet ? null : D;
   const sp = G.spiritRush > 0 ? 5 : 0.9;
-  if (boss && !G.gauntlet) { spirit.position.lerp(new THREE.Vector3(Math.sin(t * 0.3) * 1.5, 0, -6.5), Math.min(1, dt * 0.8)); }
+  if (boss && !G.gauntlet) { spirit.position.lerp(R.group.localToWorld(new THREE.Vector3(Math.sin(t * 0.3) * 1.5, 0, -6.5)), Math.min(1, dt * 0.8)); }
   else if (d > want) { const step = Math.min(d - want, sp * dt); spirit.position.x -= target.x * step; spirit.position.z -= target.z * step; }
   // stay inside room
-  spirit.position.x = Math.max(-ROOM_W / 2 + 0.6, Math.min(ROOM_W / 2 - 0.6, spirit.position.x));
-  spirit.position.z = Math.max(-ROOM_L / 2 + 0.6, Math.min(ROOM_L / 2 - 0.4, spirit.position.z));
+  const B = R.inner; spirit.position.x = Math.max(B.minX, Math.min(B.maxX, spirit.position.x)); spirit.position.z = Math.max(B.minZ, Math.min(B.maxZ, spirit.position.z));
   spirit.position.y = 0.1 + Math.sin(t * 1.3) * 0.08;
   spirit.lookAt(G.pos.x, spirit.position.y, G.pos.z);
   G.spiritRush = Math.max(0, G.spiritRush - dt);
 }
+function flick(list, t, dt) { for (const f of list) { const n = Math.sin(t * 13 + f.seed) * 0.08 + Math.sin(t * 31 + f.seed * 2) * 0.06 + (Math.random() < 0.01 ? -0.4 : 0); if (f.dip > 0) f.dip -= dt; f.light.intensity = f.base * (1 + n) * (f.dip > 0 ? 0.15 + 0.3 * Math.random() : 1); } }
 function animateRoom(dt, t) {
+  const H = Z.hub; if (H) { flick(H.flickers, t, dt); for (const u of H.updaters) u(dt, t); }
+  for (const pg of Z.pages) if (pg.obj.visible) { pg.obj.position.y = pg.base + Math.sin(t * 2 + pg.id) * 0.04; pg.obj.rotation.y = t * 0.6; }
   const R = G.room; if (!R) return;
-  for (const f of R.flickers) { const n = Math.sin(t * 13 + f.seed) * 0.08 + Math.sin(t * 31 + f.seed * 2) * 0.06 + (Math.random() < 0.01 ? -0.4 : 0); f.light.intensity = f.base * (1 + n); }
+  flick(R.flickers, t, dt);
   for (const u of R.updaters) u(dt, t);
   let shadowDirty = false;
   const backOut = k => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
-  for (const l of R.locks) {
+  for (const l of R.bonus ? R.locks.concat([R.bonus]) : R.locks) {
     if (!l) continue;
+    if (l.bonus && l.state === 'sealed') { l.ring.material.opacity = 0.15 + 0.1 * Math.sin(t * 3); continue; }
     const pulse = 0.35 + 0.25 * Math.sin(t * 4 + l.i);
     l.ring.material.opacity = l.state === 'open' ? 0.25 : pulse + (G.target === l ? 0.3 : 0);
     l.rune.visible = l.state === 'locked'; l.rune.position.y += Math.sin(t * 2 + l.i) * 0.0015;
@@ -710,7 +929,8 @@ function animateRoom(dt, t) {
     const lit = m.userData.lit ? 1 : 0; const target = lit ? 1.5 + Math.sin(t * 3 + i) * 0.35 : 0.22;
     m.material.emissiveIntensity += (target - m.material.emissiveIntensity) * Math.min(1, dt * 3);
     m.position.y += ((lit ? 0.04 : 0) - m.position.y) * Math.min(1, dt * 2);
-    const lb = m.userData.label; if (lb) { const s0 = lit ? 0.74 + 0.04 * Math.sin(t * 4) : 0.62; lb.scale.set(s0, s0 * 132 / 512, 1); }
+    const lb = m.userData.label; if (lb) { const s0 = lit ? 0.74 + 0.04 * Math.sin(t * 4) : 0.62; lb.scale.set(s0, s0 * 132 / 512, 1); lb.visible = !!lit; }
+    if (m.userData.glow) m.userData.glow.material.opacity = lit ? 0.55 + 0.25 * Math.sin(t * 3 + i) : 0;
   });
   if (R.gavel && G.state === 'feedback' && G.lastOk) R.gavel.rotation.x = Math.sin(t * 20) * 0.3;
   if (shadowDirty && (Math.floor(t * 20) % 2 === 0)) renderer.shadowMap.needsUpdate = true;
@@ -733,9 +953,10 @@ function updateCamera(dt, t) {
   const R = G.room;
   if (G.state === 'menu' || G.state === 'boot') {
     G.menuDrift += dt;
-    camera.position.set(Math.sin(G.menuDrift * 0.15) * 0.4, 1.55, ROOM_L / 2 + COR_L - 2 - Math.sin(G.menuDrift * 0.1) * 1.2);
-    camera.rotation.set(0.12 + Math.sin(G.menuDrift * 0.2) * 0.03, Math.sin(G.menuDrift * 0.12) * 0.15, 0, 'YXZ');
+    camera.position.set(-19 + Math.sin(G.menuDrift * 0.1) * 2.5, 1.7, Math.sin(G.menuDrift * 0.15) * 0.8);
+    camera.rotation.set(0.05 + Math.sin(G.menuDrift * 0.2) * 0.03, -Math.PI / 2 + Math.sin(G.menuDrift * 0.12) * 0.25, 0, 'YXZ');
     lantern.visible = false;
+  } else if (G.state === 'ending') { runEnding(dt, t);
   } else {
     const bobY = Math.sin(G.bob) * 0.035, bobX = Math.cos(G.bob * 0.5) * 0.02;
     const sh = G.shake > 0 ? (Math.random() - 0.5) * G.shake * 0.25 : 0; G.shake = Math.max(0, G.shake - dt);
@@ -771,9 +992,24 @@ function updateCamera(dt, t) {
   scene.fog.density = 0.03 + 0.065 * (1 - Math.max(bright, 0));
   postMat.uniforms.uVig.value = 0.3 + 0.65 * (1 - k);
   postMat.uniforms.uRed.value = G.state === 'caught' ? 1 : Math.max(0, (0.5 - k)) * 1.2;
-  if (R && G.winT > 0) { G.winT += dt; R.group.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = Math.min(2.5, 0.35 + G.winT * 0.6); o.color.setHex(0xffd8a0); } }); spirit.visible = G.winT < 1.2; spirit.position.y += dt * 1.5; scene.fog.density = Math.max(0.01, 0.08 - G.winT * 0.03); }
+  if (R && G.winT > 0 && !G.ending) { G.winT += dt; R.group.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = Math.min(2.5, 0.35 + G.winT * 0.6); o.color.setHex(0xffd8a0); } }); spirit.visible = G.winT < 1.2; spirit.position.y += dt * 1.5; scene.fog.density = Math.max(0.01, 0.08 - G.winT * 0.03); }
 }
 
+// ---- ending cutscene: the clock moves again, dawn breaks, the spirit dissolves ----
+const ENDING_LINES = ['घड़ी की सुइयाँ फिर से चलने लगीं…', 'तहखाने में भोर की पहली किरण उतरी।', 'छाया धुएँ में बदलकर बिखर गई।', 'हरिदत्त की आवाज़ आई: "धन्यवाद, विद्यार्थी।"', 'श्राप टूट गया। HSSC की तैयारी जारी रखें!'];
+function runEnding(dt, t) {
+  const E = G.ending; E.t += dt; const k = E.t; const R = G.room;
+  lantern.visible = false; handTorch.visible = false; handCandle.visible = false;
+  const rise = Math.min(1, k / 9), e = rise * rise * (3 - 2 * rise);
+  camera.position.set(E.from.x, 1.6 + e * 1.6, E.from.z); camera.rotation.set(0.1 + e * 0.5, E.yaw + Math.sin(k * 0.2) * 0.3, 0, 'YXZ');
+  spirit.visible = k < 4; if (spirit.visible) { spirit.position.y += dt * 0.6; spirit.scale.setScalar(Math.max(0.01, 1 - k / 4)); }
+  if (R) R.group.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = Math.min(3, 0.4 + k * 0.4); o.color.setHex(0xffd8a0); } });
+  scene.fog.density = Math.max(0.008, 0.07 - k * 0.012); renderer.toneMappingExposure = 1.45 + Math.min(1.2, k * 0.12);
+  const H = Z.hub; if (H && H.clock.mh) { H.clock.mh.rotation.z -= dt * 1.5; H.clock.hh.rotation.z -= dt * 0.125; }
+  const li = Math.min(ENDING_LINES.length - 1, Math.floor(k / 2.6)); if ($('cineText').dataset.i !== String(li)) { $('cineText').dataset.i = li; $('cineText').textContent = ENDING_LINES[li]; $('cineText').classList.remove('in'); void $('cineText').offsetWidth; $('cineText').classList.add('in'); }
+  if (k > 13.5 && !E.done) { E.done = true; renderer.toneMappingExposure = 1.45; $('cine').classList.add('hidden'); G.state = 'win'; show('win'); }
+}
+on('cineSkip', () => { if (G.ending) G.ending.t = 13.4; });
 // ================= loop =================
 let firstFrame = false;
 function frame() {
@@ -781,13 +1017,13 @@ function frame() {
   const dt = Math.min(window.__dtMax || 0.05, clock.getDelta());
   if (G.paused) return;
   const t = clock.elapsedTime;
-  if (G.state === 'play' && G.room && !G.building) { updatePlay(dt, t); burnLights(dt); }
+  if (G.state === 'play' && G.room && Z.hub) { updatePlay(dt, t); burnLights(dt); }
   if (G.state === 'question' && G.qTimerMax > 0 && !G.qAnswered) {
     G.qTimer -= dt; $('timerfill').style.width = Math.max(0, G.qTimer / G.qTimerMax * 100) + '%';
     if (G.qTimer <= 0) answer(-1);
   }
   if (G.state === 'caught') G.caughtT += dt;
-  if (G.room) { animateRoom(dt, t); updateSpirit(dt, t); }
+  if (Z.hub) { animateRoom(dt, t); if (G.room) updateSpirit(dt, t); if (G.state !== 'play' && Z.ghost && G.state !== 'menu') Z.ghost.obj.userData.update(t); }
   updateCamera(dt, t);
   audio.update(dt, G.oil, ['play', 'question', 'feedback'].includes(G.state));
   audio.setDroneTension && audio.ctx && audio.setDroneTension(1 - G.oil / 100);
@@ -817,6 +1053,6 @@ window.addEventListener('resize', onResize); window.addEventListener('orientatio
   SDK.gameReady(); // menu is interactive now
   // background: build the first room behind the menu (lazy, non-blocking)
   await fontP;
-  try { await preloadSets(['old_wood_floor', 'damaged_plaster', 'dark_wooden_planks']); if (!G.room && G.state === 'menu') await loadRoom(Math.min(save.unlocked, 5)); } catch (e) { SDK.warn(); }
-  window.__game = G; window.__dbg = { startStory, openLock, spirit, camera, setLight, collectItem }; // hooks for automated tests
+  try { await ensureHub(); } catch (e) { console.info('hub build failed', e); SDK.warn(); }
+  window.__game = G; window.__dbg = { persist, renderer, scene, startStory, startDaily, openLock, spirit, camera, setLight, collectItem, Z, save: () => save, ensureRoom, setActive, usePuzzle, readPage, bossOpen, respawnTo }; // hooks for automated tests
 })();

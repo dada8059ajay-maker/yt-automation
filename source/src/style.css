@@ -82,3 +82,14 @@ select{font:600 16px 'NSD',sans-serif;padding:6px;background:#22130a;color:#f6e6
 #lightinfo{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 118px);left:10px;font-size:13px;color:#ffe2a0;text-shadow:0 0 4px #000,0 0 2px #000}
 #lightinfo.low{color:#ff6a4a;animation:blink .6s infinite}
 @keyframes blink{50%{opacity:.35}}
+/* v3: lore page reader + ending cutscene */
+.box.parch{background:linear-gradient(#e2cfa4,#c8ae7c);color:#2a1606;border-color:#7a5228;box-shadow:0 0 40px rgba(0,0,0,.8),inset 0 0 60px rgba(90,50,10,.45)}
+.box.parch h2{color:#5a1408;text-shadow:none}
+.box.parch p{font-size:1.12em;line-height:1.7}
+#cine{position:fixed;inset:0;z-index:40;pointer-events:none}
+#cine .bar{position:absolute;left:0;right:0;height:12vh;background:#000}
+#cine .bar.top{top:0}#cine .bar.bot{bottom:0}
+#cineText{position:absolute;left:6%;right:6%;bottom:15vh;text-align:center;color:#ffe9c0;font-size:clamp(18px,4.6vw,30px);font-weight:700;text-shadow:0 2px 12px #000;opacity:0}
+#cineText.in{animation:cinein 2.6s ease forwards}
+@keyframes cinein{0%{opacity:0;transform:translateY(10px)}20%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+#cineSkip{position:absolute;right:12px;top:calc(12vh + 10px);pointer-events:auto}

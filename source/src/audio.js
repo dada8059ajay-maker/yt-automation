@@ -34,7 +34,7 @@ export class Audio {
   }
   _out(node, wet = 0.3) {
     const dry = this.ctx.createGain(); dry.gain.value = 1;
-    node.connect(dry); dry.connect(this.master);
+    node.connect(dry); dry.connect(this._sp || this.master);
     if (wet > 0) { const w = this.ctx.createGain(); w.gain.value = wet; node.connect(w); w.connect(this.verb); }
   }
   _startDrone() {
@@ -159,6 +159,22 @@ export class Audio {
     o.connect(f); o2.connect(f); f.connect(g); this._out(g, 0.7); o.start(t); o2.start(t); o.stop(t + 1.5); o2.stop(t + 1.5);
     this._noiseBurst(t, 1.2, 'lowpass', 3000, 0.5, 0.5, 0.7);
   }
+  // ---- 3D positional sounds (HRTF panner) ----
+  setListener(x, y, z, yaw) {
+    if (!this.ctx) return; const L = this.ctx.listener, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    if (L.positionX) { L.positionX.value = x; L.positionY.value = y; L.positionZ.value = z; L.forwardX.value = fx; L.forwardY.value = 0; L.forwardZ.value = fz; L.upX.value = 0; L.upY.value = 1; L.upZ.value = 0; }
+    else if (L.setPosition) { L.setPosition(x, y, z); L.setOrientation(fx, 0, fz, 0, 1, 0); }
+  }
+  _at(x, y, z, fn) {
+    if (!this.ctx) return; const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.maxDistance = 40; p.rolloffFactor = 1.4;
+    if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z);
+    p.connect(this.master); this._sp = p; try { fn(); } finally { this._sp = null; }
+  }
+  ghostStep(x, y, z) { if (!this.ctx) return; const t = this.ctx.currentTime; this._at(x, y, z, () => { this._noiseBurst(t, 0.22, 'lowpass', 180 + Math.random() * 60, 1, 0.5, 0.6); this._noiseBurst(t + 0.05, 0.3, 'bandpass', 900, 3, 0.05, 0.8); }); }
+  whisper3d(x, y, z, vol = 0.5) { this._at(x, y, z, () => this.whisper(vol)); }
+  slam(x, y, z) { if (!this.ctx) return; const t = this.ctx.currentTime; this._at(x, y, z, () => { this._thump(t, 0.9); this._noiseBurst(t, 0.5, 'lowpass', 500, 1, 0.6, 0.9); this._noiseBurst(t + 0.02, 0.15, 'bandpass', 2500, 2, 0.15, 0.6); }); }
+  bookFall(x, y, z) { if (!this.ctx) return; const t = this.ctx.currentTime; this._at(x, y, z, () => { this._noiseBurst(t, 0.25, 'highpass', 3000, 1, 0.05, 0.5); this._thump(t + 0.45, 0.6); this._noiseBurst(t + 0.45, 0.2, 'lowpass', 700, 1, 0.4, 0.7); }); }
+  braz(x, y, z) { if (!this.ctx) return; const t = this.ctx.currentTime; this._at(x, y, z, () => { this._noiseBurst(t, 0.9, 'bandpass', 700, 0.7, 0.4, 0.5); this._noiseBurst(t + 0.1, 1.2, 'lowpass', 300, 1, 0.3, 0.4); }); }
   step() {
     if (!this.ctx) return; const t = this.ctx.currentTime;
     this._noiseBurst(t, 0.12, 'lowpass', 380 + Math.random() * 120, 1, 0.12, 0.25);

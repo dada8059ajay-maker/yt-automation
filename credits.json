@@ -134,7 +134,447 @@
    "author": "Compiled from public answer-key/solution pages; each question lists its source_url",
    "license": "Factual exam questions; source cited per question",
    "source": "questions/*.json (source_url field)"
+  },
+  {
+   "name": "3D model: Barrel_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/Barrel_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/Barrel_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: Lantern_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/Lantern_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/Lantern_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: SchoolDesk_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/SchoolDesk_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/SchoolDesk_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: WoodenChair_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/WoodenChair_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/WoodenChair_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: antique_estoc (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/antique_estoc.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/antique_estoc",
+   "v3": 1
+  },
+  {
+   "name": "3D model: book_encyclopedia_set_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/book_encyclopedia_set_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/book_encyclopedia_set_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: brass_diya_lantern (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/brass_diya_lantern.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/brass_diya_lantern",
+   "v3": 1
+  },
+  {
+   "name": "3D model: brass_pot_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/brass_pot_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/brass_pot_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: brass_vase_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/brass_vase_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/brass_vase_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: bunsen_burner (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/bunsen_burner.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/bunsen_burner",
+   "v3": 1
+  },
+  {
+   "name": "3D model: cannon_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/cannon_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/cannon_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: carved_wooden_elephant (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/carved_wooden_elephant.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/carved_wooden_elephant",
+   "v3": 1
+  },
+  {
+   "name": "3D model: chemistry_set (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/chemistry_set.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/chemistry_set",
+   "v3": 1
+  },
+  {
+   "name": "3D model: fancy_picture_frame_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/fancy_picture_frame_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/fancy_picture_frame_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: gothic_statue (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/gothic_statue.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/gothic_statue",
+   "v3": 1
+  },
+  {
+   "name": "3D model: kite_shield (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/kite_shield.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/kite_shield",
+   "v3": 1
+  },
+  {
+   "name": "3D model: large_iron_gate (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/large_iron_gate.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/large_iron_gate",
+   "v3": 1
+  },
+  {
+   "name": "3D model: magnifying_glass_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/magnifying_glass_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/magnifying_glass_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: mantel_clock_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/mantel_clock_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/mantel_clock_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: marble_bust_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/marble_bust_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/marble_bust_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: ornate_medieval_mace (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/ornate_medieval_mace.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/ornate_medieval_mace",
+   "v3": 1
+  },
+  {
+   "name": "3D model: painted_wooden_bench (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/painted_wooden_bench.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/painted_wooden_bench",
+   "v3": 1
+  },
+  {
+   "name": "3D model: round_wooden_table_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/round_wooden_table_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/round_wooden_table_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: seadogs_compass (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/seadogs_compass.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/seadogs_compass",
+   "v3": 1
+  },
+  {
+   "name": "3D model: spinning_wheel_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/spinning_wheel_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/spinning_wheel_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: standing_chalkboard_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/standing_chalkboard_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/standing_chalkboard_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: stone_fire_pit (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/stone_fire_pit.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/stone_fire_pit",
+   "v3": 1
+  },
+  {
+   "name": "3D model: treasure_chest (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/treasure_chest.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/treasure_chest",
+   "v3": 1
+  },
+  {
+   "name": "3D model: vintage_grandfather_clock_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/vintage_grandfather_clock_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: vintage_microscope (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/vintage_microscope.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/vintage_microscope",
+   "v3": 1
+  },
+  {
+   "name": "3D model: wine_barrel_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/wine_barrel_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wine_barrel_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: wooden_bookshelf_worn (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/wooden_bookshelf_worn.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+   "v3": 1
+  },
+  {
+   "name": "3D model: wooden_candlestick (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/wooden_candlestick.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wooden_candlestick",
+   "v3": 1
+  },
+  {
+   "name": "3D model: wooden_crate_01 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/wooden_crate_01.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wooden_crate_01",
+   "v3": 1
+  },
+  {
+   "name": "3D model: wooden_table_02 (Poly Haven, meshopt + WebP, textures ≤1k)",
+   "files": [
+    "models/wooden_table_02.glb"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/wooden_table_02",
+   "v3": 1
+  },
+  {
+   "name": "Painting/map: पानीपत का पहला युद्ध (1526), बाबरनामा चित्र",
+   "files": [
+    "maps/panipat1.webp"
+   ],
+   "author": "Painters of Babur",
+   "license": "Public domain (Wikimedia Commons)",
+   "source": "https://commons.wikimedia.org/wiki/File:1526-First_Battle_of_Panipat-Ibrahim_Lodhi_and_Babur.jpg",
+   "v3": 1
+  },
+  {
+   "name": "Painting/map: हेमू की पराजय, पानीपत 1556 (अकबरनामा)",
+   "files": [
+    "maps/panipat2.webp"
+   ],
+   "author": "Kankar",
+   "license": "Public domain (Wikimedia Commons)",
+   "source": "https://commons.wikimedia.org/wiki/File:The_defeat_of_Hemu,_Akbarnama.jpg",
+   "v3": 1
+  },
+  {
+   "name": "Painting/map: Babur introduced field guns at Panipat, 1526",
+   "files": [
+    "maps/babur_guns.webp"
+   ],
+   "author": "Ambrose Dudley",
+   "license": "Public domain (Wikimedia Commons)",
+   "source": "https://commons.wikimedia.org/wiki/File:Babur_introduced_field_guns_at_panipat,_1526.jpg",
+   "v3": 1
+  },
+  {
+   "name": "Painting/map: India in 1605 — Joppen, Historical Atlas of India (1907)",
+   "files": [
+    "maps/joppen1605.webp"
+   ],
+   "author": "Justus Perthes, Gotha./Charles Joppen Joppen, Charles [SJ.] (1907) A Historical Atlas of India for the use of High-Schoo",
+   "license": "Public domain (Wikimedia Commons)",
+   "source": "https://commons.wikimedia.org/wiki/File:Joppen_map-India_in_1605_published_1907_by_Longmans.jpg",
+   "v3": 1
+  },
+  {
+   "name": "Painting/map: पानीपत का तीसरा युद्ध 1761 (चित्र)",
+   "files": [
+    "maps/panipat3.webp"
+   ],
+   "author": "AnonymousUnknown author",
+   "license": "Public domain (Wikimedia Commons)",
+   "source": "https://commons.wikimedia.org/wiki/File:The_Third_battle_of_Panipat_13_January_1761.jpg",
+   "v3": 1
+  },
+  {
+   "name": "India political map (generated): भारत — राज्य एवं केंद्र शासित प्रदेश",
+   "files": [
+    "maps/india_political.webp"
+   ],
+   "author": "Boundaries: DataMeet India community (india-composite.geojson) + Natural Earth admin-1; rendered for this game",
+   "license": "CC BY 4.0 (DataMeet) + Public Domain (Natural Earth)",
+   "source": "https://github.com/datameet/maps/blob/master/Country/india-composite.geojson ; https://www.naturalearthdata.com/",
+   "v3": 1
+  },
+  {
+   "name": "World map (generated): विश्व मानचित्र",
+   "files": [
+    "maps/world.webp"
+   ],
+   "author": "Natural Earth 1:110m countries; rendered for this game",
+   "license": "Public Domain",
+   "source": "https://www.naturalearthdata.com/",
+   "v3": 1
+  },
+  {
+   "name": "Haryana districts map (generated): हरियाणा के ज़िले",
+   "files": [
+    "maps/haryana_districts.webp"
+   ],
+   "author": "DataMeet India community — Census 2011 district boundaries; rendered for this game",
+   "license": "CC BY 4.0",
+   "source": "https://github.com/datameet/maps/tree/master/Districts/Census_2011",
+   "v3": 1
+  },
+  {
+   "name": "Map label font: Noto Sans Devanagari (variable TTF, used offline to render map labels)",
+   "files": [
+    "maps/*.webp"
+   ],
+   "author": "Google / Noto project",
+   "license": "SIL OFL 1.1",
+   "source": "https://github.com/google/fonts/tree/main/ofl/notosansdevanagari",
+   "v3": 1
   }
  ],
- "note": "No paid assets. No gore. All third-party assets are CC0 / OFL / MIT."
+ "note": "No paid assets. No gore. All third-party assets are CC0 / OFL / MIT. v3: all props are CC0 Poly Haven GLB models; maps rendered from public-domain / CC BY 4.0 data (credit above); historical paintings are public domain (Wikimedia Commons). Decals, cobwebs and dust are generated in code."
 }
