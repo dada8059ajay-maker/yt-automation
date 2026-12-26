@@ -35,8 +35,14 @@ async function merged(name) {
   const src = await loadModel(name); src.updateMatrixWorld(true);
   const byMat = new Map();
   src.traverse(o => {
-    if (!o.isMesh) return; const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    if (!o.isMesh) return; const g = o.geometry.clone();
+    for (const k of Object.keys(g.attributes)) {
+      if (!['position', 'normal', 'uv'].includes(k)) { g.deleteAttribute(k); continue; }
+      const at = g.attributes[k], n = at.count, sz = at.itemSize, f = new Float32Array(n * sz);
+      for (let i = 0; i < n; i++) for (let c = 0; c < sz; c++) f[i * sz + c] = at.getComponent ? at.getComponent(i, c) : [at.getX(i), at.getY(i), at.getZ(i)][c];
+      g.setAttribute(k, new THREE.BufferAttribute(f, sz));
+    }
+    g.applyMatrix4(o.matrixWorld);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     if (g.index) { /* ok */ } else g.setIndex([...Array(g.attributes.position.count).keys()]);
     const arr = byMat.get(o.material) || []; arr.push(g); byMat.set(o.material, arr);

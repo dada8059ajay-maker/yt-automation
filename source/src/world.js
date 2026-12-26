@@ -785,7 +785,7 @@ async function realMapOnTable(map) {
   // real political map (DataMeet CC BY 4.0 + Natural Earth PD) replaces the procedural relief; region glows stay as answer feedback
   const tex = await loadPic('maps/india_political.webp');
   map.children.forEach(o => { if (o.isMesh || o.isLine || o.isLineSegments) o.visible = false; });
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.98), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.06 }));
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.98), new THREE.MeshStandardMaterial({ map: tex, color: 0xb8b0a0, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.05 }));
   top.rotation.x = -Math.PI / 2; top.position.set(0, 0.012, 0); top.receiveShadow = true; map.add(top);
   (map.userData.regions || []).forEach(r => {
     const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: r.material.emissive, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false }));
@@ -841,10 +841,10 @@ const EXTRAS = {
       const s2 = await place('antique_estoc', g, 0.25, 0.75, 0.03, 0, 1); s2.rotation.z = -0.5; s2.rotation.x = Math.PI / 2; s2.rotation.order = 'YXZ';
     }
     await place('cannon_01', G, 3.0 * m, 0, -7.2, -0.5 * m, 1.0); col(3.0 * m - 1, 3.0 * m + 1, -8.3, -6.1); blob(G, 3.0 * m, -7.2, 2.0, 2.6);
-    await place('ornate_medieval_mace', G, -1.2 * m, 0.95, -8.8, 0.4, 1.2);
+    { const mc = await place('ornate_medieval_mace', G, -4.4 * m + 0.2, 0.38, 8.6, 0.4, 1.2); mc.rotation.z = Math.PI / 2; }
     await place('wooden_crate_01', G, -4.4 * m, 0, 8.6, 0.2, 1.4); blob(G, -4.4 * m, 8.6, 1.4, 0.8);
     await place('Barrel_01', G, -5.1 * m, 0, 7.6, 0, 1.2); blob(G, -5.1 * m, 7.6, 0.9, 0.9);
-    await place('wooden_candlestick', G, -1.2 * m, 0.95, -8.6, 0, 1.2);
+    await place('wooden_candlestick', G, -4.4 * m - 0.3, 0.35 * 1.4, 8.5, 0, 1.2);
     // PUZZLE: three braziers, light them with a torch in the order of the battles (1526 -> 1556 -> 1761)
     const years = [1761, 1526, 1556], xs = [-2.6, 0, 2.6];
     const braz = [];
@@ -852,7 +852,7 @@ const EXTRAS = {
     for (let k = 0; k < 3; k++) {
       const x = xs[k], z = 6.6;
       await place('stone_fire_pit', G, x, 0.19 * 0.6, z, k, 0.6); col(x - 0.45, x + 0.45, z - 0.45, z + 0.45);
-      const lbl = plaque([String(years[k])], '#ffb050', 0.6); lbl.position.set(x, 1.15, z); G.add(lbl);
+      const lbl = plaque([String(years[k])], '#ffb050', 0.42); lbl.position.set(x, 0.95, z); G.add(lbl);
       const fl = this._flame(R, x, 0.45, z, 0.55, 0xff9a40); fl.visible = false;
       braz.push({ x, z, year: years[k], lit: false, fl });
     }

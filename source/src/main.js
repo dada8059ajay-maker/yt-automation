@@ -103,13 +103,17 @@ ui.innerHTML = `
   <p>🧰 संदूक, 📖 किताबें और 🚪 अलमारियाँ सही उत्तर से खुलती हैं — अंदर चाबी, मशाल, मोमबत्ती, तेल, निशान या संकेत सिक्का मिलता है।</p>
   <p>🔥 मशाल 90 सेकंड, 🕯️ मोमबत्ती 60 सेकंड जलती है — ऊपर के खाने पर टैप करके जलाएँ (कंप्यूटर: Q)। बुझते ही अंधेरा बढ़ जाता है।</p>
   <p>🔒 बड़े दरवाज़े पर 3 ताले हैं: हर ताले के लिए 1 चाबी + 1 सही उत्तर। तीनों खुलें तो दरवाज़ा खुलेगा। अंत में तहखाने में 10 प्रश्नों का अंतिम श्राप!</p>
+  <p>🏛 मुख्य हॉल से सभी कमरों तक पैदल जाएँ — किसी भी क्रम में। खुले ताले, चाबियाँ और पूरे कमरे हमेशा सहेजे रहते हैं; आप कभी भी आ-जा सकते हैं।</p>
+  <p>⛓ पाँचों कमरों की मुहरें (बड़ा दरवाज़ा खोलें) मिलते ही हॉल में तहखाने का लोहे का फाटक खुलेगा।</p>
+  <p>👁 हॉल में एक छाया गश्त करती है। उसकी आहट सुनें — दीवार के आलों (छिपने की जगह) में छिपें या 🔥 मशाल जलाएँ, वरना तेल घटेगा।</p>
+  <p>📜 8 "श्राप के पन्ने" ढूँढें — कहानी खुलेगी। हर कमरे में एक पहेली (अंगीठियाँ, कम्पास, ज़िलों के पत्थर) एक छिपा संदूक खोलती है।</p>
   <button class="btn" data-back>↩ वापस</button></div></div>
 <div id="settings" class="panel hidden"><div class="box"><h2>सेटिंग्स</h2>
   <div class="row"><span>🔊 आवाज़</span><button class="btn small" id="sSound">चालू</button></div>
   <div class="row"><span>वॉल्यूम</span><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
   <div class="row"><span>देखने की गति</span><input type="range" id="sSens" min="0.3" max="2.5" step="0.1"></div>
   <div class="row"><span>ग्राफ़िक्स</span><select id="sQual"><option value="auto">स्वचालित</option><option value="low">कम (तेज़)</option><option value="med">मध्यम</option><option value="high">उच्च</option></select></div>
-  <p class="menu-hint">परछाइयों का बदलाव अगले कमरे से लागू होगा।</p>
+  <p class="menu-hint">"कम" = तेज़ (परछाइयाँ, धूल, कोहरा बंद)। बदलाव खेल दोबारा खोलने पर पूरी तरह लागू होगा।</p>
   <button class="btn red" id="sReset">🗑 प्रगति मिटाएँ</button>
   <button class="btn" data-back>↩ वापस</button></div></div>
 <div id="credits" class="panel hidden"><div class="box"><h2>क्रेडिट्स</h2><div id="credlist">लोड हो रहा है…</div><button class="btn" data-back>↩ वापस</button></div></div>
@@ -475,7 +479,7 @@ function afterFeedback() {
 function openLock(l) {
   const R = G.room;
   l.state = 'open'; save.rooms[R.idx] = (save.rooms[R.idx] || 0) | (1 << l.i); persist();
-  if (l.type === 'padlock') { G.inv.keys = Math.max(0, G.inv.keys - 1); l.pt = 0.0001; l.pad.key.visible = true; audio.keyTurn(); }
+  if (l.type === 'padlock') { G.inv.keys = Math.max(0, G.inv.keys - 1); saveInv(); l.pt = 0.0001; l.pad.key.visible = true; audio.keyTurn(); }
   else { l.anim = 0.0001; if (l.type === 'book') audio.pageFlip(5); else audio.creak(); if (l.gapCol) l.gapCol.disabled = true; }
   const n = R.locks.filter(x => x.state === 'open').length;
   if (R.regions && R.regions[n - 1]) R.regions[n - 1].userData.lit = 1;
@@ -1001,7 +1005,7 @@ function runEnding(dt, t) {
   const E = G.ending; E.t += dt; const k = E.t; const R = G.room;
   lantern.visible = false; handTorch.visible = false; handCandle.visible = false;
   const rise = Math.min(1, k / 9), e = rise * rise * (3 - 2 * rise);
-  camera.position.set(E.from.x, 1.6 + e * 1.6, E.from.z); camera.rotation.set(0.1 + e * 0.5, E.yaw + Math.sin(k * 0.2) * 0.3, 0, 'YXZ');
+  camera.position.set(E.from.x, 1.6 + e * 1.6, E.from.z); camera.rotation.set(0.04 + e * 0.12, E.yaw + Math.sin(k * 0.2) * 0.3, 0, 'YXZ');
   spirit.visible = k < 4; if (spirit.visible) { spirit.position.y += dt * 0.6; spirit.scale.setScalar(Math.max(0.01, 1 - k / 4)); }
   if (R) R.group.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = Math.min(3, 0.4 + k * 0.4); o.color.setHex(0xffd8a0); } });
   scene.fog.density = Math.max(0.008, 0.07 - k * 0.012); renderer.toneMappingExposure = 1.45 + Math.min(1.2, k * 0.12);
