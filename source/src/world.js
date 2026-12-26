@@ -828,7 +828,7 @@ const EXTRAS = {
   async history(R, col, woodM, metalM, m) {
     const G = R.group, W = ROOM_W;
     // Panipat paintings (public domain, Wikimedia Commons)
-    await framedPicture(G, 'maps/panipat1.webp', -W / 2 + 0.06, 2.35, -6.0, Math.PI / 2, 1.0, { label: plaque(['पानीपत का पहला युद्ध', '1526 · बाबर बनाम इब्राहिम लोदी']) });
+    await framedPicture(G, 'maps/panipat1.webp', -W / 2 + 0.06, 2.35, -5.1, Math.PI / 2, 1.0, { label: plaque(['पानीपत का पहला युद्ध', '1526 · बाबर बनाम इब्राहिम लोदी']) });
     await framedPicture(G, 'maps/panipat2.webp', W / 2 - 0.06, 2.35, 5.4, -Math.PI / 2, 1.0, { label: plaque(['पानीपत का दूसरा युद्ध', '1556 · अकबर बनाम हेमू']) });
     await framedPicture(G, 'maps/panipat3.webp', -3.8, 2.4, ROOM_L / 2 - 0.06, Math.PI, 1.9, { label: plaque(['पानीपत का तीसरा युद्ध', '1761 · मराठा बनाम अहमद शाह अब्दाली'], '#e8c070', 1.4) });
     await framedPicture(G, 'maps/babur_guns.webp', W / 2 - 0.06, 2.35, -6.4, -Math.PI / 2, 1.3, { label: plaque(['पानीपत 1526: बाबर की तोपें', 'भारत में पहली बार तोपखाना']) });
