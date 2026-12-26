@@ -1,0 +1,140 @@
+{
+ "game": "अंधेरी लाइब्रेरी: HSSC का श्राप",
+ "assets": [
+  {
+   "name": "Old Wood Floor texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/old_wood_floor_diff.webp",
+    "tex/old_wood_floor_nor.webp",
+    "tex/old_wood_floor_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/old_wood_floor"
+  },
+  {
+   "name": "Damaged Plaster texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/damaged_plaster_diff.webp",
+    "tex/damaged_plaster_nor.webp",
+    "tex/damaged_plaster_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/damaged_plaster"
+  },
+  {
+   "name": "Red Brick 03 texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/red_brick_03_diff.webp",
+    "tex/red_brick_03_nor.webp",
+    "tex/red_brick_03_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/red_brick_03"
+  },
+  {
+   "name": "Castle Brick 07 texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/castle_brick_07_diff.webp",
+    "tex/castle_brick_07_nor.webp",
+    "tex/castle_brick_07_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/castle_brick_07"
+  },
+  {
+   "name": "Cobblestone Floor 04 texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/cobblestone_floor_04_diff.webp",
+    "tex/cobblestone_floor_04_nor.webp",
+    "tex/cobblestone_floor_04_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/cobblestone_floor_04"
+  },
+  {
+   "name": "Dark Wooden Planks texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/dark_wooden_planks_diff.webp",
+    "tex/dark_wooden_planks_nor.webp",
+    "tex/dark_wooden_planks_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/dark_wooden_planks"
+  },
+  {
+   "name": "Stone Tiles texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/stone_tiles_diff.webp",
+    "tex/stone_tiles_nor.webp",
+    "tex/stone_tiles_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/stone_tiles"
+  },
+  {
+   "name": "Rusty Metal 02 texture (diffuse/normal/ARM, resized to 512px WebP)",
+   "files": [
+    "tex/rusty_metal_02_diff.webp",
+    "tex/rusty_metal_02_nor.webp",
+    "tex/rusty_metal_02_arm.webp"
+   ],
+   "author": "Poly Haven",
+   "license": "CC0 1.0",
+   "source": "https://polyhaven.com/a/rusty_metal_02"
+  },
+  {
+   "name": "Noto Sans Devanagari font (devanagari + latin subsets, WOFF2)",
+   "files": [
+    "fonts/NotoSansDevanagari_devanagari.woff2",
+    "fonts/NotoSansDevanagari_latin.woff2"
+   ],
+   "author": "Google / Noto project",
+   "license": "SIL Open Font License 1.1",
+   "source": "https://fonts.google.com/noto/specimen/Noto+Sans+Devanagari"
+  },
+  {
+   "name": "three.js 3D engine",
+   "files": [
+    "assets/three_*.js"
+   ],
+   "author": "three.js authors",
+   "license": "MIT",
+   "source": "https://github.com/mrdoob/three.js"
+  },
+  {
+   "name": "All 3D models (bookshelves, doors, chests, swords, map, instruments, lab glass, chairs, spirit, lantern)",
+   "files": [
+    "(generated in code)"
+   ],
+   "author": "Procedural, made for this game",
+   "license": "Original work (no third-party asset)",
+   "source": "src/world.js"
+  },
+  {
+   "name": "All sound (drone, heartbeat, creaks, whispers, scream, gavel)",
+   "files": [
+    "(synthesized live with WebAudio)"
+   ],
+   "author": "Procedural, made for this game",
+   "license": "Original work (no third-party audio)",
+   "source": "src/audio.js"
+  },
+  {
+   "name": "Question bank (HSSC previous-year questions, Hindi)",
+   "files": [
+    "questions/*.json"
+   ],
+   "author": "Compiled from public answer-key/solution pages; each question lists its source_url",
+   "license": "Factual exam questions; source cited per question",
+   "source": "questions/*.json (source_url field)"
+  }
+ ],
+ "note": "No paid assets. No gore. All third-party assets are CC0 / OFL / MIT."
+}

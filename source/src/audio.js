@@ -171,4 +171,43 @@ export class Audio {
       o.connect(g); this._out(g, 0.7); o.start(s); o.stop(s + 2.6);
     });
   }
+  _tone(fr, s, dur, vol, type = 'triangle', fr2 = 0, wet = 0.5) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(fr, s);
+    if (fr2) o.frequency.exponentialRampToValueAtTime(fr2, s + dur);
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(vol, s + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    o.connect(g); this._out(g, wet); o.start(s); o.stop(s + dur + 0.05);
+  }
+  pickup() { // sparkly rising chime
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    [880, 1174.7, 1568, 2093].forEach((f, i) => this._tone(f, t + i * 0.06, 0.5, 0.09, 'sine'));
+    this._noiseBurst(t, 0.25, 'highpass', 6000, 1, 0.06, 0.4);
+  }
+  pop() { if (!this.ctx) return; const t = this.ctx.currentTime; this._tone(300, t, 0.18, 0.12, 'sine', 900, 0.3); }
+  keyTurn() { // insert scrape + two clicks
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    this._noiseBurst(t, 0.35, 'bandpass', 3200, 4, 0.12, 0.2);
+    this._noiseBurst(t + 0.5, 0.04, 'highpass', 2500, 1, 0.45, 0.2); this._tone(1900, t + 0.5, 0.08, 0.08, 'square', 0, 0.2);
+    this._noiseBurst(t + 0.85, 0.05, 'highpass', 1800, 1, 0.55, 0.3); this._tone(1300, t + 0.85, 0.1, 0.09, 'square', 0, 0.3);
+  }
+  thunk() { // padlock hits the floor
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    this._tone(140, t, 0.25, 0.3, 'sine', 60, 0.5); this._noiseBurst(t, 0.12, 'bandpass', 1400, 3, 0.35, 0.5);
+    [2300, 3100].forEach((f, i) => this._tone(f, t + 0.02 + i * 0.03, 0.6, 0.04, 'sine', 0, 0.6));
+  }
+  pageFlip(n = 4) {
+    if (!this.ctx) return; const t = this.ctx.currentTime;
+    for (let i = 0; i < n; i++) this._noiseBurst(t + 0.25 + i * 0.16, 0.12, 'bandpass', 2500 + Math.random() * 1500, 1.2, 0.18, 0.15);
+  }
+  bigCreak() { // slow heavy door
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(115, t + 1.0); o.frequency.linearRampToValueAtTime(85, t + 2.0); o.frequency.linearRampToValueAtTime(55, t + 3.0);
+    const am = c.createOscillator(); am.frequency.setValueAtTime(18, t); am.frequency.linearRampToValueAtTime(30, t + 2.5); const amg = c.createGain(); amg.gain.value = 0.6;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.2); g.gain.setValueAtTime(0.2, t + 2.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 2.5;
+    am.connect(amg); amg.connect(g.gain); o.connect(f); f.connect(g); this._out(g, 0.7);
+    o.start(t); am.start(t); o.stop(t + 3.3); am.stop(t + 3.3);
+    this._noiseBurst(t + 3.0, 0.4, 'lowpass', 220, 1, 0.5, 0.8);
+  }
+  ignite() { if (!this.ctx) return; const t = this.ctx.currentTime; this._noiseBurst(t, 0.6, 'lowpass', 1200, 0.7, 0.35, 0.3); this._tone(90, t, 0.4, 0.1, 'sine', 50, 0.2); }
 }

@@ -3,6 +3,7 @@ import './style.css';
 import { SDK } from './sdk.js';
 import { Audio } from './audio.js';
 import { RoomBuilder, ROOMS, ROOM_W, ROOM_L, COR_L, COR_W, buildSpirit, buildLantern, FONT, preloadSets } from './world.js';
+import { makeItem, buildTorch, buildCandle, buildKey, ITEM_INFO } from './items.js';
 
 // ================= basic setup =================
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -34,7 +35,7 @@ const postMat = new THREE.ShaderMaterial({
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 // ================= persistent data =================
-const DEFAULT_SAVE = { v: 1, unlocked: 0, best: 0, coins: 3, totalCorrect: 0, won: false, daily: {}, settings: { sound: true, vol: 0.8, sens: 1, quality: 'auto' } };
+const DEFAULT_SAVE = { v: 1, unlocked: 0, best: 0, coins: 3, stickers: 0, totalCorrect: 0, won: false, daily: {}, settings: { sound: true, vol: 0.8, sens: 1, quality: 'auto' } };
 let save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
 async function loadSave() {
   const d = await SDK.load();
@@ -62,6 +63,14 @@ ui.innerHTML = `
   <div id="topbar"><div id="oilwrap">🏮<div id="oilbar"><div id="oil"></div></div></div>
   <div id="stats"><span id="score">0</span> अंक · 🔥<span id="streak">0</span> · 🪙<span id="coins">0</span><br><span id="locks"></span></div></div>
   <div id="roomname"></div>
+  <div id="inv">
+    <button class="slot" id="slLantern" data-k="lantern">🏮<i>लालटेन</i></button>
+    <button class="slot" id="slTorch" data-k="torch">🔥<b id="nTorch">0</b><i id="tTorch">मशाल</i><span class="burn"><span id="bTorch"></span></span></button>
+    <button class="slot" id="slCandle" data-k="candle">🕯️<b id="nCandle">0</b><i id="tCandle">मोमबत्ती</i><span class="burn"><span id="bCandle"></span></span></button>
+    <div class="slot info" id="slKey">🔑<b id="nKey">0</b><i>चाबी</i></div>
+    <div class="slot info">🏅<b id="nSticker">0</b><i>निशान</i></div>
+  </div>
+  <div id="lightinfo"></div>
   <button id="pausebtn" aria-label="pause">☰</button>
   <div id="cross"></div>
   <button id="act" class="hidden">🔓 ताला खोलें</button>
@@ -84,7 +93,9 @@ ui.innerHTML = `
   <p>💻 कंप्यूटर: WASD/तीर से चलें, माउस से देखें (क्लिक करें), E से ताला खोलें, 1-4 से उत्तर, H से 50-50।</p>
   <p>🏮 गलत उत्तर पर लालटेन का तेल घटता है, अंधेरा बढ़ता है और आत्मा पास आती है। तेल खत्म = पकड़े गए!</p>
   <p>🔥 लगातार 3 सही उत्तर पर 1 संकेत सिक्का 🪙 मिलता है। 🪙 से 50-50 (दो गलत विकल्प हटाएँ)।</p>
-  <p>हर कमरे के 5 ताले खोलें, फिर पीछे का बड़ा दरवाज़ा खुलेगा। अंत में तहखाने में 10 प्रश्नों का अंतिम श्राप!</p>
+  <p>🧰 संदूक, 📖 किताबें और 🚪 अलमारियाँ सही उत्तर से खुलती हैं — अंदर चाबी, मशाल, मोमबत्ती, तेल, निशान या संकेत सिक्का मिलता है।</p>
+  <p>🔥 मशाल 90 सेकंड, 🕯️ मोमबत्ती 60 सेकंड जलती है — ऊपर के खाने पर टैप करके जलाएँ (कंप्यूटर: Q)। बुझते ही अंधेरा बढ़ जाता है।</p>
+  <p>🔒 बड़े दरवाज़े पर 3 ताले हैं: हर ताले के लिए 1 चाबी + 1 सही उत्तर। तीनों खुलें तो दरवाज़ा खुलेगा। अंत में तहखाने में 10 प्रश्नों का अंतिम श्राप!</p>
   <button class="btn" data-back>↩ वापस</button></div></div>
 <div id="settings" class="panel hidden"><div class="box"><h2>सेटिंग्स</h2>
   <div class="row"><span>🔊 आवाज़</span><button class="btn small" id="sSound">चालू</button></div>
@@ -144,12 +155,16 @@ const ALL_FILES = ['history', 'geography', 'haryana_gk', 'science', 'polity', 'b
 const G = {
   state: 'boot', mode: 'story', roomIdx: 0, room: null, deck: null, oil: 100, score: 0, streak: 0, paused: false,
   yaw: Math.PI, pitch: 0, pos: new THREE.Vector3(), bob: 0, stepT: 0, target: null, q: null, qLock: null, qTimer: 0, qTimerMax: 0,
-  gauntlet: null, shake: 0, spiritRush: 0, caughtT: 0, menuDrift: 0, building: false, winT: 0
+  gauntlet: null, shake: 0, spiritRush: 0, caughtT: 0, menuDrift: 0, building: false, winT: 0,
+  inv: { keys: 0, torch: 0, candle: 0, active: 'lantern', burn: { torch: 0, candle: 0 } }, pops: [], keyAnims: []
 };
+const BURN = { torch: 90, candle: 60 };
 const builder = new RoomBuilder(quality());
 const spirit = buildSpirit(); spirit.visible = false; scene.add(spirit);
 const lantern = buildLantern(); camera.add(lantern);
 const lanternLight = new THREE.PointLight(0xffa04a, 2.5, 10, 2); camera.add(lanternLight);
+const handTorch = buildTorch(true); handTorch.visible = false; camera.add(handTorch);
+const handCandle = buildCandle(true); handCandle.visible = false; camera.add(handCandle);
 
 function disposeRoom(R) {
   if (!R) return; scene.remove(R.group);
@@ -170,7 +185,7 @@ async function loadRoom(idx) {
   if (idx !== 5) G.deck = new Deck(qs.length ? qs : await getBank('boss'));
   scene.fog.color.setHex(R.def.fog);
   G.roomIdx = idx; G.pos.copy(R.spawn); G.yaw = 0; G.pitch = 0; // facing -z (into the room)
-  G.oil = 100; G.streak = 0; G.target = null; G.gauntlet = null; G.spiritRush = 0; G.winT = 0; G.shake = 0;
+  G.oil = 100; G.streak = 0; G.target = null; G.inv.keys = 0; G.pops = []; G.keyAnims = []; G.gauntlet = null; G.spiritRush = 0; G.winT = 0; G.shake = 0;
   spirit.position.set(0, 0, -ROOM_L / 2 + 1.5); spirit.visible = idx === 5; spirit.scale.setScalar(1);
   R.group.updateMatrixWorld(true);
   renderer.shadowMap.needsUpdate = true;
@@ -186,7 +201,90 @@ function updateHUD() {
   if (!R) return;
   $('roomname').textContent = G.mode === 'daily' ? '🌑 दैनिक श्राप · ' + istDateKey() : `${R.def.name} — ${R.def.sub}`;
   if (G.mode === 'daily' || R.idx === 5) $('locks').textContent = G.gauntlet ? `प्रश्न ${Math.min(G.gauntlet.i + 1, G.gauntlet.qs.length)}/${G.gauntlet.qs.length}` : 'वेदी तक जाएँ';
-  else { const n = R.locks.filter(l => l.state === 'open').length; $('locks').textContent = n >= 5 ? '🚪 बड़ा दरवाज़ा खुला!' : `🔒 ताले: ${n}/5`; }
+  else { const n = R.locks.filter(l => l.type === 'padlock' && l.state === 'open').length; $('locks').textContent = R.exit.open ? '🚪 बड़ा दरवाज़ा खुला!' : `🔒 बड़े ताले: ${n}/3 · 🔑 ${G.inv.keys}`; }
+  updateInv();
+}
+function updateInv() {
+  const I = G.inv;
+  $('nTorch').textContent = I.torch; $('nCandle').textContent = I.candle; $('nKey').textContent = I.keys; $('nSticker').textContent = save.stickers || 0;
+  for (const k of ['lantern', 'torch', 'candle']) $('sl' + k[0].toUpperCase() + k.slice(1)).classList.toggle('on', I.active === k);
+  $('slTorch').classList.toggle('empty', !I.torch && !I.burn.torch); $('slCandle').classList.toggle('empty', !I.candle && !I.burn.candle);
+  $('slKey').classList.toggle('has', I.keys > 0);
+  $('bTorch').style.width = (I.burn.torch / BURN.torch * 100) + '%'; $('bCandle').style.width = (I.burn.candle / BURN.candle * 100) + '%';
+  $('tTorch').textContent = I.burn.torch > 0 ? Math.ceil(I.burn.torch) + 's' : 'मशाल'; $('tCandle').textContent = I.burn.candle > 0 ? Math.ceil(I.burn.candle) + 's' : 'मोमबत्ती';
+  const a = I.active; $('lightinfo').textContent = a === 'lantern' ? `🏮 लालटेन · तेल ${Math.round(G.oil)}%` : `${a === 'torch' ? '🔥 मशाल' : '🕯️ मोमबत्ती'} जल रही है · ${Math.ceil(I.burn[a])} सेकंड`;
+  $('lightinfo').classList.toggle('low', a !== 'lantern' && I.burn[a] < 10);
+}
+function setLight(k, quiet) {
+  const I = G.inv;
+  if (k === 'lantern') { I.active = 'lantern'; updateInv(); return; }
+  if (I.burn[k] <= 0) {
+    if (I[k] <= 0) { if (!quiet) toast(k === 'torch' ? '🔥 मशाल नहीं है — संदूक/अलमारी खोलकर ढूँढें' : '🕯️ मोमबत्ती नहीं है — संदूक/अलमारी खोलकर ढूँढें'); return; }
+    I[k]--; I.burn[k] = BURN[k]; audio.ignite();
+    if (!quiet) toast(k === 'torch' ? '🔥 मशाल जली — 90 सेकंड तेज़ रोशनी' : '🕯️ मोमबत्ती जली — 60 सेकंड रोशनी', 2);
+  }
+  I.active = k; updateInv();
+}
+function cycleLight() { const order = ['lantern', 'torch', 'candle']; const I = G.inv; for (let j = 1; j <= 3; j++) { const k = order[(order.indexOf(I.active) + j) % 3]; if (k === 'lantern' || I.burn[k] > 0 || I[k] > 0) { setLight(k); return; } } }
+function burnLights(dt) {
+  const I = G.inv, a = I.active; if (a === 'lantern') return;
+  I.burn[a] = Math.max(0, I.burn[a] - dt);
+  if (I.burn[a] <= 0) {
+    audio.ignite();
+    if (I[a] > 0) { setLight(a, true); toast(a === 'torch' ? '🔥 मशाल बुझी — नई मशाल जलाई' : '🕯️ मोमबत्ती बुझी — नई जलाई', 2.2); }
+    else { I.active = 'lantern'; toast(a === 'torch' ? '🔥 मशाल बुझ गई… अंधेरा बढ़ गया' : '🕯️ मोमबत्ती बुझ गई… अंधेरा बढ़ गया', 2.6); }
+    updateInv();
+  }
+}
+// ---------- collectibles popping out of containers ----------
+function spawnItems(l) {
+  const list = l.items || []; if (!list.length || !l.itemOrigin) return;
+  const side = new THREE.Vector3(1, 0, 0).applyQuaternion(l.group.quaternion);
+  list.forEach((kind, j) => {
+    const obj = makeItem(kind); obj.visible = false; obj.scale.setScalar(0.01);
+    const o = l.itemOrigin.clone().addScaledVector(side, (j - (list.length - 1) / 2) * 0.38);
+    G.room.group.add(obj); G.pops.push({ kind, obj, origin: o, t: -j * 0.45, sound: false });
+  });
+}
+function collectItem(kind) {
+  const I = G.inv; audio.pickup();
+  const msg = {
+    key: '🔑 चाबी मिली! बड़े दरवाज़े के ताले में लगाएँ',
+    torch: '🔥 मशाल मिली! (90 सेकंड) — 🔥 खाने पर टैप करें',
+    candle: '🕯️ मोमबत्ती मिली! (60 सेकंड)',
+    oil: '🛢️ लालटेन में तेल भरा: +30%',
+    sticker: '🏅 श्राप-निशान मिला! (संग्रह में जुड़ गया)',
+    coin: '🪙 संकेत सिक्का मिला! (50-50 के लिए)'
+  }[kind];
+  if (kind === 'key') I.keys++;
+  else if (kind === 'torch') { I.torch++; if (I.active === 'lantern') setLight('torch', true); }
+  else if (kind === 'candle') { I.candle++; if (I.active === 'lantern' && !I.torch) setLight('candle', true); }
+  else if (kind === 'oil') G.oil = Math.min(100, G.oil + 30);
+  else if (kind === 'sticker') { save.stickers = (save.stickers || 0) + 1; persist(); }
+  else if (kind === 'coin') { if (save.coins < 9) save.coins++; persist(); }
+  toast(msg, 2.4); updateHUD();
+  const slot = kind === 'key' ? 'slKey' : kind === 'torch' ? 'slTorch' : kind === 'candle' ? 'slCandle' : null;
+  if (slot) { const el = $(slot); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+const _cv = new THREE.Vector3(), _fw = new THREE.Vector3();
+function updatePops(dt, t) {
+  for (let i = G.pops.length - 1; i >= 0; i--) {
+    const p = G.pops[i]; p.t += dt; if (p.t < 0) continue;
+    const o = p.obj; o.visible = true; if (!p.sound) { p.sound = true; audio.pop(); }
+    o.userData.update(t, 1);
+    if (p.t < 0.6) { const k = p.t / 0.6, e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); o.scale.setScalar(Math.max(0.01, e)); o.position.copy(p.origin); o.position.y += (1 - Math.pow(1 - k, 3)) * 0.55; o.rotation.y = k * 6; }
+    else if (p.t < 2.0) { o.scale.setScalar(1); o.position.copy(p.origin); o.position.y += 0.55 + Math.sin((p.t - 0.6) * 4) * 0.04; o.rotation.y += dt * 2.2; }
+    else if (p.t < 2.55) {
+      const k = (p.t - 2.0) / 0.55, e = k * k;
+      camera.getWorldPosition(_cv); camera.getWorldDirection(_fw); _cv.addScaledVector(_fw, 0.5); _cv.y -= 0.3;
+      if (!p.from) p.from = o.position.clone();
+      o.position.lerpVectors(p.from, _cv, e); o.scale.setScalar(1 - 0.75 * e); o.rotation.y += dt * 8;
+    } else {
+      collectItem(p.kind); G.room.group.remove(o);
+      o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { const ms = Array.isArray(m.material) ? m.material : [m.material]; ms.forEach(mm => { if (mm.map && !mm.map.userData.shared) mm.map.dispose(); mm.dispose(); }); } });
+      G.pops.splice(i, 1);
+    }
+  }
 }
 
 // ================= flow =================
@@ -194,6 +292,7 @@ async function startStory(idx) {
   audio.init(); applyAudio();
   hideAll(); await fade(1, 'अंधेरा गहरा रहा है…');
   G.mode = 'story'; if (idx === 0) G.score = 0;
+  G.inv.torch = 0; G.inv.candle = 0; G.inv.burn.torch = 0; G.inv.burn.candle = 0; G.inv.active = 'lantern';
   await loadRoom(idx);
   enterPlay();
   await fade(0);
@@ -223,7 +322,7 @@ function refreshMenu() {
   const u = Math.min(save.unlocked, 5);
   $('bContinue').textContent = u > 0 ? `▶ जारी रखें (${ROOMS[u].name})` : '▶ खेल शुरू करें';
   const d = save.daily[istDateKey()];
-  $('menuStats').textContent = `सर्वश्रेष्ठ: ${save.best} अंक · कुल सही: ${save.totalCorrect}` + (d !== undefined ? ` · आज का श्राप: ${d}/10` : '') + (save.won ? ' · 🌅 श्राप तोड़ा' : '');
+  $('menuStats').textContent = `सर्वश्रेष्ठ: ${save.best} अंक · कुल सही: ${save.totalCorrect}` + (d !== undefined ? ` · आज का श्राप: ${d}/10` : '') + (save.stickers ? ` · 🏅 निशान: ${save.stickers}` : '') + (save.won ? ' · 🌅 श्राप तोड़ा' : '');
 }
 
 // ---------- question flow ----------
@@ -293,12 +392,21 @@ function afterFeedback() {
   updateHUD();
 }
 function openLock(l) {
-  l.state = 'open'; l.anim = 0.0001; audio.creak();
-  const R = G.room, n = R.locks.filter(x => x.state === 'open').length;
-  R.exit.sigils.forEach((s, i) => s.material.color.setHex(i < n ? 0x40ff70 : 0x551010));
+  const R = G.room;
+  l.state = 'open';
+  if (l.type === 'padlock') { G.inv.keys = Math.max(0, G.inv.keys - 1); l.pt = 0.0001; l.pad.key.visible = true; audio.keyTurn(); }
+  else { l.anim = 0.0001; if (l.type === 'book') audio.pageFlip(5); else audio.creak(); if (l.gapCol) l.gapCol.disabled = true; }
+  const n = R.locks.filter(x => x.state === 'open').length;
   if (R.regions && R.regions[n - 1]) R.regions[n - 1].userData.lit = 1;
-  if (n >= 5) { R.exit.open = true; R.exit.col.disabled = true; setTimeout(() => { audio.creak(); toast('🚪 पीछे का बड़ा दरवाज़ा खुल गया! अंधेरे में आगे बढ़ें', 3.5); }, 900); }
-  else toast(`ताला खुला! बाकी: ${5 - n}`, 1.8);
+  const pn = R.locks.filter(x => x.type === 'padlock' && x.state === 'open').length;
+  if (l.type === 'padlock') toast(pn >= 3 ? '🔓 तीसरा ताला खुल रहा है…' : `🔓 बड़ा ताला खुला! बाकी: ${3 - pn}`, 2);
+  else toast({ door: '🚪 दरवाज़ा खुला — अंदर कुछ चमक रहा है!', chest: '🧰 संदूक खुला — कुछ निकल रहा है!', book: '📖 किताब खुली — सुराग पढ़ें!' }[l.type], 2);
+  updateHUD();
+}
+function openExit() {
+  const R = G.room; if (R.exit.open) return;
+  R.exit.open = true; R.exit.col.disabled = true; R.exit.chainT = 0.0001;
+  setTimeout(() => { audio.bigCreak(); toast('🚪 बड़ा दरवाज़ा धीरे-धीरे खुल रहा है… आगे गलियारे में बढ़ें', 3.5); }, 700);
   updateHUD();
 }
 function startGauntlet() {
@@ -368,7 +476,7 @@ window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (G.state === 'question') { const n = parseInt(e.key, 10); if (n >= 1 && n <= 4) answer(n - 1); if (e.code === 'KeyH') useHint(); }
   else if (G.state === 'feedback' && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) afterFeedback();
-  else if (G.state === 'play') { if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') interact(); if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(); }
+  else if (G.state === 'play') { if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') interact(); if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(); if (e.code === 'KeyQ') cycleLight(); }
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 function look(dx, dy) { const s = 0.0032 * save.settings.sens; G.yaw -= dx * s; G.pitch = Math.max(-1.2, Math.min(1.2, G.pitch - dy * s)); }
@@ -416,8 +524,10 @@ function interact() {
   if (G.state !== 'play' || !G.target) return;
   audio.init(); audio.resume();
   if (G.target === 'altar') { if (!G.gauntlet) startGauntlet(); return; }
-  const l = G.target; const q = G.deck.draw();
-  openQuestion(q, l, { count: `ताला ${l.i + 1}/5` });
+  const l = G.target;
+  if (l.type === 'padlock' && G.inv.keys <= 0) { toast('🔑 पहले चाबी ढूँढें — संदूकों और किताब में चाबियाँ छिपी हैं', 3); audio.tick(); return; }
+  const q = G.deck.draw();
+  openQuestion(q, l, { count: l.type === 'padlock' ? `बड़ा ताला ${l.i - 4}/3 · 🔑 चाबी + सही उत्तर` : { door: 'अलमारी का दरवाज़ा', chest: 'संदूक', book: 'जंजीर वाली किताब' }[l.type] });
 }
 function pauseGame() { if (G.state !== 'play') return; G.state = 'paused'; exitPointer(); show('pause'); }
 
@@ -447,6 +557,7 @@ on('cRetry', () => restartRoom());
 on('cMenu', () => toMenu());
 on('wMenu', () => toMenu());
 on('pausebtn', pauseGame);
+for (const k of ['lantern', 'torch', 'candle']) { const el = $('sl' + k[0].toUpperCase() + k.slice(1)); el.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); on(el.id, () => { if (G.state === 'play') setLight(k); }); }
 $('act').addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
 on('act', interact);
 async function restartRoom() {
@@ -524,15 +635,15 @@ function updatePlay(dt, t) {
   const consider = (pos, obj) => {
     const dx = pos.x - G.pos.x, dz = pos.z - G.pos.z, d = Math.hypot(dx, dz);
     if (d > 2.4) return; const dot = (dx * vx + dz * vz) / (d || 1);
-    if (dot < 0.5 && d > 0.9) return; if (d < best) { best = d; G.target = obj; }
+    if (dot < 0.5 && d > 0.9) return; const sc = d + (1 - dot) * 3; if (sc < best) { best = sc; G.target = obj; }
   };
   if (R.idx === 5) { if (!G.gauntlet) consider(R.altar.pos, 'altar'); }
   else R.locks.forEach(l => { if (l.state === 'locked') consider(l.group.position, l); });
   const act = $('act');
   act.classList.toggle('hidden', !G.target);
-  if (G.target) act.textContent = G.target === 'altar' ? (G.mode === 'daily' ? '🌑 दैनिक श्राप शुरू करें' : '💀 अंतिम श्राप का सामना करें') : (G.target.type === 'door' ? '🔓 दरवाज़ा खोलें' : G.target.type === 'chest' ? '🔓 संदूक खोलें' : '📖 किताब खोलें');
+  if (G.target) act.textContent = G.target === 'altar' ? (G.mode === 'daily' ? '🌑 दैनिक श्राप शुरू करें' : '💀 अंतिम श्राप का सामना करें') : (G.target.type === 'padlock' ? (G.inv.keys > 0 ? '🔑 चाबी लगाएँ' : '🔒 चाबी चाहिए') : G.target.type === 'door' ? '🚪 दरवाज़ा खोलें' : G.target.type === 'chest' ? '🧰 संदूक खोलें' : '📖 किताब खोलें');
   // exit trigger
-  if (R.exit.open && G.pos.z < -ROOM_L / 2 + 0.4 && Math.abs(G.pos.x) < 1.3 && R.idx < 5) exitRoom();
+  if (R.exit.open && R.exit.t > 0.5 && G.pos.z < -ROOM_L / 2 - 2.0 && Math.abs(G.pos.x) < 1.3 && R.idx < 5) exitRoom();
 }
 function updateSpirit(dt, t) {
   const R = G.room; if (!R) return;
@@ -571,23 +682,52 @@ function animateRoom(dt, t) {
   for (const f of R.flickers) { const n = Math.sin(t * 13 + f.seed) * 0.08 + Math.sin(t * 31 + f.seed * 2) * 0.06 + (Math.random() < 0.01 ? -0.4 : 0); f.light.intensity = f.base * (1 + n); }
   for (const u of R.updaters) u(dt, t);
   let shadowDirty = false;
+  const backOut = k => { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };
   for (const l of R.locks) {
+    if (!l) continue;
     const pulse = 0.35 + 0.25 * Math.sin(t * 4 + l.i);
     l.ring.material.opacity = l.state === 'open' ? 0.25 : pulse + (G.target === l ? 0.3 : 0);
     l.rune.visible = l.state === 'locked'; l.rune.position.y += Math.sin(t * 2 + l.i) * 0.0015;
+    if (l.type === 'padlock') { if (l.pt > 0) { animPadlock(l, dt); shadowDirty = true; } continue; }
     if (l.anim > 0 && l.anim < 1) {
-      l.anim = Math.min(1, l.anim + dt * 0.9); const e = 1 - Math.pow(1 - l.anim, 3);
-      if (l.type === 'door') l.pivot.rotation.y = l.openRot * e;
-      else if (l.type === 'chest') l.pivot.rotation.x = l.openRotX * e;
-      else { l.pivot.position.y = 1.12 + e * 0.35; l.pivot.rotation.x = -0.35 + e * 0.35; l.pivot.rotation.y = e * Math.PI * 2; }
-      l.glow.material.opacity = e * 0.9; l.ring.material.color.setHex(0x40ff70); shadowDirty = true;
+      const sp = l.type === 'door' ? 0.55 : l.type === 'book' ? 0.42 : 0.8;
+      l.anim = Math.min(1, l.anim + dt * sp);
+      if (l.type === 'door') { const e = 1 - Math.pow(1 - l.anim, 2.2); l.pivot.rotation.y = l.openRot * e; }
+      else if (l.type === 'chest') { const k = Math.min(1, l.anim / 0.6); l.pivot.rotation.x = l.openRotX * backOut(k); l.group.position.y = l.anim < 0.12 ? Math.sin(l.anim * 160) * 0.01 : 0; }
+      else l.book.userData.setOpen(l.anim);
+      l.glow.material.opacity = Math.min(1, l.anim * 1.6) * 0.9; l.ring.material.color.setHex(0x40ff70); shadowDirty = true;
+      const popAt = l.type === 'door' ? 0.5 : l.type === 'chest' ? 0.4 : 0.92;
+      if (!l.popped && l.anim >= popAt) { l.popped = true; spawnItems(l); }
     }
-    if (l.state === 'open' && l.float) l.pivot.position.y = 1.47 + Math.sin(t * 1.5) * 0.04;
+    if (l.state === 'open' && l.anim >= 1) l.glow.material.opacity = 0.45 + 0.15 * Math.sin(t * 2 + l.i);
   }
-  if (R.exit.open && R.exit.t < 1) { R.exit.t = Math.min(1, R.exit.t + dt * 0.5); const e = 1 - Math.pow(1 - R.exit.t, 3); R.exit.panels.forEach(p => { p.pivot.rotation.y = p.s * e * 1.6; }); shadowDirty = true; }
-  if (R.regions) R.regions.forEach((m, i) => { const lit = m.userData.lit ? 1 : 0; m.material.emissiveIntensity += ((lit ? 2.2 + Math.sin(t * 3 + i) * 0.4 : 0.5) - m.material.emissiveIntensity) * Math.min(1, dt * 3); if (lit) m.material.emissive.setHex(0x30c0ff); });
+  updatePops(dt, t);
+  const ex = R.exit;
+  if (ex.chainT > 0 && ex.chain) { ex.chainT += dt; const k = Math.min(1, ex.chainT / 0.8); ex.chain.position.y = 1.55 - 1.5 * k * k; ex.chain.rotation.z = 0.4 * k; if (k >= 1) ex.chain.visible = false; }
+  if (ex.open && ex.t < 1 && (ex.chainT || 0) > 0.6) { ex.t = Math.min(1, ex.t + dt * 0.28); const e = ex.t < 0.5 ? 2 * ex.t * ex.t : 1 - Math.pow(-2 * ex.t + 2, 2) / 2; ex.panels.forEach(p => { p.pivot.rotation.y = p.s * e * 1.65; }); shadowDirty = true; }
+  if (R.passageLight) R.passageLight.intensity = ex.open ? Math.min(14, (R.passageLight.intensity || 0) + dt * 8) * (1 + Math.sin(t * 13) * 0.05) : 0;
+  if (R.regions) R.regions.forEach((m, i) => {
+    const lit = m.userData.lit ? 1 : 0; const target = lit ? 1.5 + Math.sin(t * 3 + i) * 0.35 : 0.22;
+    m.material.emissiveIntensity += (target - m.material.emissiveIntensity) * Math.min(1, dt * 3);
+    m.position.y += ((lit ? 0.04 : 0) - m.position.y) * Math.min(1, dt * 2);
+    const lb = m.userData.label; if (lb) { const s0 = lit ? 0.74 + 0.04 * Math.sin(t * 4) : 0.62; lb.scale.set(s0, s0 * 132 / 512, 1); }
+  });
   if (R.gavel && G.state === 'feedback' && G.lastOk) R.gavel.rotation.x = Math.sin(t * 20) * 0.3;
   if (shadowDirty && (Math.floor(t * 20) % 2 === 0)) renderer.shadowMap.needsUpdate = true;
+}
+function animPadlock(l, dt) {
+  l.pt += dt; const t = l.pt, P = l.pad, key = P.key;
+  if (t < 0.5) { const k = t / 0.5; key.position.set(0, 0, 0.32 - 0.25 * (1 - Math.pow(1 - k, 3))); key.rotation.set(Math.PI / 2, 0, 0); }
+  else if (t < 0.9) { key.position.z = 0.07; key.rotation.set(Math.PI / 2, (t - 0.5) / 0.4 * Math.PI / 2, 0); }
+  else if (t < 1.15) { P.shackle.position.y = 0.06 * Math.min(1, (t - 0.9) / 0.15); P.shackle.rotation.y = Math.min(1, (t - 0.9) / 0.25) * 0.9; l.glow.material.opacity = 0.9; P.brass.emissive.setHex(0x206010); }
+  else if (t < 1.9) { const k = (t - 1.15) / 0.75; P.pivot.rotation.z = Math.sin(k * 14) * 0.6 * (1 - k); P.pivot.position.y = -0.04 * k; }
+  else if (t < 2.5) { const k = (t - 1.9) / 0.6; P.pivot.position.y = -0.04 - 1.42 * k * k; P.pivot.rotation.z = 1.4 * k; P.pivot.rotation.x = 0.6 * k; l.glow.material.opacity = 0.9 * (1 - k); if (k > 0.97 && !l.thunk) { l.thunk = true; audio.thunk(); } }
+  else if (!l.done) {
+    l.done = true; P.pivot.position.y = -1.42; P.pivot.rotation.set(Math.PI / 2, 0, 1.4); l.group.position.z += 0.15;
+    const R = G.room, pads = R.locks.filter(x => x && x.type === 'padlock'), n = pads.filter(x => x.done).length;
+    R.exit.sigils.forEach((sg, i) => sg.material.color.setHex(i < n ? 0x40ff70 : 0x551010));
+    if (n >= 3) openExit();
+  }
 }
 function updateCamera(dt, t) {
   const R = G.room;
@@ -601,21 +741,34 @@ function updateCamera(dt, t) {
     const sh = G.shake > 0 ? (Math.random() - 0.5) * G.shake * 0.25 : 0; G.shake = Math.max(0, G.shake - dt);
     camera.position.set(G.pos.x + bobX + sh, 1.6 + bobY + sh, G.pos.z);
     camera.rotation.set(G.pitch, G.yaw, 0, 'YXZ');
-    lantern.visible = G.state !== 'caught';
+    const act = G.inv.active, vis = G.state !== 'caught';
+    lantern.visible = vis && act === 'lantern'; handTorch.visible = vis && act === 'torch'; handCandle.visible = vis && act === 'candle';
     const portrait = window.innerHeight > window.innerWidth;
     lantern.position.set(portrait ? 0.16 : 0.3, (portrait ? -0.36 : -0.31) + bobY * 0.5, portrait ? -0.62 : -0.55); lantern.scale.setScalar(portrait ? 0.55 : 0.75);
     lantern.rotation.z = Math.sin(G.bob * 0.5) * 0.08;
+    handTorch.position.set(lantern.position.x + 0.03, lantern.position.y - 0.02, lantern.position.z - 0.05); handTorch.scale.setScalar(portrait ? 0.7 : 0.9); handTorch.rotation.set(0.15, 0, -0.25 + lantern.rotation.z);
+    handCandle.position.set(lantern.position.x, lantern.position.y - 0.02, lantern.position.z); handCandle.scale.setScalar(portrait ? 0.75 : 0.95); handCandle.rotation.z = lantern.rotation.z;
+    if (handTorch.visible) handTorch.userData.update(t, 0.75 + 0.25 * Math.min(1, G.inv.burn.torch / 10));
+    if (handCandle.visible) handCandle.userData.update(t, 0.7 + 0.3 * Math.min(1, G.inv.burn.candle / 8));
   }
   // lantern light follows oil
   const oil = G.state === 'menu' ? 70 : G.oil, k = oil / 100;
   const fl = 1 + Math.sin(t * 11) * 0.05 + Math.sin(t * 23.7) * 0.04 + (Math.random() < 0.02 * (1 - k) ? -0.5 : 0);
   lanternLight.position.copy(lantern.position).add(new THREE.Vector3(0, 0.05, 0));
   if (G.state === 'caught') { lanternLight.color.setHex(0xff2a10); lanternLight.intensity = (Math.random() < 0.5 ? 14 : 3) * Math.max(0, 1 - G.caughtT * 0.6); }
-  else { lanternLight.color.setHex(0xffa04a); lanternLight.intensity = (3 + 14 * k) * fl; }
-  lanternLight.distance = 4 + 10 * k;
+  const src = G.state === 'menu' || G.state === 'boot' ? 'lantern' : G.inv.active;
+  let bright = k * 0.8;
+  if (G.state === 'caught') { /* red strobe above */ }
+  else if (src === 'torch') {
+    const end = Math.min(1, G.inv.burn.torch / 10) * 0.55 + 0.45, tf = 1 + Math.sin(t * 17) * 0.1 + Math.sin(t * 41.3) * 0.07 + (Math.random() < 0.06 ? -0.15 : 0);
+    lanternLight.color.setHex(0xff8a3a); lanternLight.intensity = 24 * end * tf; bright = end;
+  } else if (src === 'candle') {
+    const end = Math.min(1, G.inv.burn.candle / 8) * 0.5 + 0.5; lanternLight.color.setHex(0xffc070); lanternLight.intensity = 13 * end * fl; bright = 0.75 * end;
+  } else { lanternLight.color.setHex(0xffa04a); lanternLight.intensity = (2.5 + 12 * k) * fl; }
+  lanternLight.distance = src === 'torch' && G.state !== 'caught' ? 14 : src === 'candle' && G.state !== 'caught' ? 9.5 : 3.5 + 9.5 * k;
   lantern.userData.fl.scale.set(0.035 * (0.4 + k), 0.07 * (0.4 + k) * fl, 1);
   lantern.userData.glassM.emissiveIntensity = 0.3 + 1.5 * k;
-  scene.fog.density = 0.035 + 0.06 * (1 - k);
+  scene.fog.density = 0.03 + 0.065 * (1 - Math.max(bright, 0));
   postMat.uniforms.uVig.value = 0.3 + 0.65 * (1 - k);
   postMat.uniforms.uRed.value = G.state === 'caught' ? 1 : Math.max(0, (0.5 - k)) * 1.2;
   if (R && G.winT > 0) { G.winT += dt; R.group.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = Math.min(2.5, 0.35 + G.winT * 0.6); o.color.setHex(0xffd8a0); } }); spirit.visible = G.winT < 1.2; spirit.position.y += dt * 1.5; scene.fog.density = Math.max(0.01, 0.08 - G.winT * 0.03); }
@@ -625,10 +778,10 @@ function updateCamera(dt, t) {
 let firstFrame = false;
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, clock.getDelta());
+  const dt = Math.min(window.__dtMax || 0.05, clock.getDelta());
   if (G.paused) return;
   const t = clock.elapsedTime;
-  if (G.state === 'play' && G.room && !G.building) updatePlay(dt, t);
+  if (G.state === 'play' && G.room && !G.building) { updatePlay(dt, t); burnLights(dt); }
   if (G.state === 'question' && G.qTimerMax > 0 && !G.qAnswered) {
     G.qTimer -= dt; $('timerfill').style.width = Math.max(0, G.qTimer / G.qTimerMax * 100) + '%';
     if (G.qTimer <= 0) answer(-1);
@@ -665,5 +818,5 @@ window.addEventListener('resize', onResize); window.addEventListener('orientatio
   // background: build the first room behind the menu (lazy, non-blocking)
   await fontP;
   try { await preloadSets(['old_wood_floor', 'damaged_plaster', 'dark_wooden_planks']); if (!G.room && G.state === 'menu') await loadRoom(Math.min(save.unlocked, 5)); } catch (e) { SDK.warn(); }
-  window.__game = G; window.__dbg = { startStory, openLock, spirit, camera }; // hooks for automated tests
+  window.__game = G; window.__dbg = { startStory, openLock, spirit, camera, setLight, collectItem }; // hooks for automated tests
 })();

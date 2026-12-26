@@ -66,3 +66,19 @@ select{font:600 16px 'NSD',sans-serif;padding:6px;background:#22130a;color:#f6e6
 .roomlist .btn{display:flex;justify-content:space-between}
 #credlist{font-size:13px;line-height:1.5;text-align:left}
 #credlist div{margin:6px 0;border-bottom:1px solid #3a2410;padding-bottom:6px}
+/* inventory bar */
+#inv{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 56px);left:8px;display:flex;gap:5px;pointer-events:none}
+.slot{pointer-events:auto;position:relative;width:52px;height:56px;padding:2px 0 0;border-radius:10px;border:2px solid rgba(160,110,50,.7);background:rgba(14,8,4,.78);color:#fff;font:700 21px 'NSD',sans-serif;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;box-shadow:0 0 6px rgba(0,0,0,.8)}
+.slot i{font-style:normal;font-size:10px;color:#f2d79a;white-space:nowrap;margin-top:1px}
+.slot b{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#7a2a10;border:1px solid #ffb060;font-size:12px;line-height:18px;padding:0 4px}
+.slot.info{pointer-events:none}
+.slot.on{border-color:#ffd070;background:rgba(90,40,8,.85);box-shadow:0 0 14px rgba(255,170,60,.85)}
+.slot.empty{opacity:.45}
+.slot.has b{background:#2a7a20;border-color:#9aff70}
+.slot .burn{position:absolute;left:5px;right:5px;bottom:3px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+.slot .burn span{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5a1a,#ffd060)}
+.slot.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.25);box-shadow:0 0 22px #ffd070}}
+#lightinfo{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 118px);left:10px;font-size:13px;color:#ffe2a0;text-shadow:0 0 4px #000,0 0 2px #000}
+#lightinfo.low{color:#ff6a4a;animation:blink .6s infinite}
+@keyframes blink{50%{opacity:.35}}
