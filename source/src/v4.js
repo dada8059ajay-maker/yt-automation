@@ -25,8 +25,16 @@ export function initV4(C) {
   // ---------------- achievements ----------------
   V.unlock = (i) => {
     const s = S(); if (s.ach & (1 << i)) return; s.ach |= (1 << i); C.persist();
-    const el = $('achpop'); el.innerHTML = `🏆 <b>उपलब्धि:</b> ${ACH[i][0]}<br><small>${ACH[i][1]}</small>`; el.classList.add('show');
-    clearTimeout(V._achT); V._achT = setTimeout(() => el.classList.remove('show'), 3200); C.audio.pickup && C.audio.pickup();
+    V._achQ = V._achQ || []; V._achQ.push(i); if (!V._achBusy) V._achNext();
+  };
+  V._achNext = () => {
+    const q = V._achQ; if (!q || !q.length) { V._achBusy = false; return; } V._achBusy = true;
+    const wait = Math.max(0, (window.__toastUntil || 0) - performance.now());
+    setTimeout(() => {
+      if ((window.__toastUntil || 0) > performance.now()) { V._achNext(); return; }
+      const i = q.shift(), el = $('achpop'), h = $('hud'); el.innerHTML = `🏆 <b>उपलब्धि:</b> ${ACH[i][0]}<br><small>${ACH[i][1]}</small>`; el.classList.add('show'); h && h.classList.add('busy'); C.audio.pickup && C.audio.pickup();
+      clearTimeout(V._achT); V._achT = setTimeout(() => { el.classList.remove('show'); if ((window.__toastUntil || 0) <= performance.now()) h && h.classList.remove('busy'); setTimeout(V._achNext, 400); }, 3000);
+    }, wait + 150);
   };
   V.event = (name, a) => {
     const s = S();
@@ -204,7 +212,7 @@ export function initV4(C) {
     perf(rawDt); cull();
     if (G.state === 'play' || G.state === 'paused') { if (G.mode === 'story' || G.mode === 'outside') { G.runT = (G.runT || 0) + (G.state === 'play' ? dt : 0); } }
     if (G.state !== 'play') return;
-    objT -= dt; if (objT <= 0) { objT = 0.4; V.curObj = V.objective(); $('objtext').textContent = V.curObj ? `अगला लक्ष्य: ${V.curObj.text}` + (V.objDist !== undefined && V.curObj.pos ? ` · ${Math.round(V.objDist)} मी` : '') : ''; }
+    objT -= dt; if (objT <= 0) { objT = 0.4; V.curObj = V.objective(); const o = V.objOff, arr = (V.curObj && V.curObj.pos && o !== undefined) ? (Math.abs(o) < 25 ? '⬆ ' : o < -110 || o > 110 ? '⬇ ' : o < 0 ? '⬅ ' : '➡ ') : ''; $('objtext').textContent = V.curObj ? arr + V.curObj.text + (V.objDist !== undefined && V.curObj.pos ? ` · ${Math.round(V.objDist)} मी` : '') : ''; }
     mapT -= dt; if (mapT <= 0) { mapT = C.isMobile ? 0.1 : 0.05; const out = G.mode === 'outside'; drawMap(mctx, mm.width, mm.height, G.pos.x, G.pos.z, out ? 2.6 : 3.4, false); drawCompass(); }
   };
   V.openMap = () => {

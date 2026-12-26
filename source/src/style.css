@@ -114,3 +114,26 @@ select{font:600 16px 'NSD',sans-serif;padding:6px;background:#22130a;color:#f6e6
 table.lb{width:100%;border-collapse:collapse}table.lb td,table.lb th{border-bottom:1px solid #4a2e16;padding:6px;text-align:center}table.lb tr.me td{color:#ffd27a}
 #rdText p{margin:6px 0}
 @media (min-width:900px){#minimap{width:150px;height:150px}#compass{top:calc(max(8px,env(safe-area-inset-top)) + 10px)}#objtext{top:calc(max(8px,env(safe-area-inset-top)) + 46px)}#hudbtns{top:220px}}
+
+/* ---- v4.1 clean HUD: no overlap ---- */
+#compass{display:none!important}
+#topbar{right:60px;font-size:13px}
+#stats{line-height:1.2}
+#locks{display:none}
+#roomname{top:calc(max(8px,env(safe-area-inset-top)) + 24px);font-size:12px;max-width:calc(100vw - 130px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#inv{top:calc(max(8px,env(safe-area-inset-top)) + 44px);gap:4px}
+.slot{width:42px;height:46px;font-size:17px;border-radius:9px}
+.slot i{font-size:9px}
+.slot b{min-width:17px;height:17px;font-size:10px;line-height:15px;top:-5px;right:-5px}
+#lightinfo{top:calc(max(8px,env(safe-area-inset-top)) + 96px);font-size:12px;display:none}
+#lightinfo.show{display:block}
+#minimap{top:calc(max(8px,env(safe-area-inset-top)) + 54px);width:80px;height:80px}
+#hudbtns{top:calc(max(8px,env(safe-area-inset-top)) + 142px)}
+#hudbtns button{width:40px;height:40px;font-size:18px}
+#objtext{top:auto;bottom:calc(max(26px,env(safe-area-inset-bottom) + 18px) + 64px);max-width:78vw;font-size:12px;padding:3px 10px;border-radius:12px;background:rgba(0,0,0,.45);transition:opacity .3s}
+#objtext:empty{display:none}
+#toast{top:30%;z-index:5;max-width:84%;font-size:clamp(14px,3.6vmin,18px);line-height:1.45}
+#achpop{top:30%;z-index:5;max-width:84%}
+#hud.busy #objtext{opacity:0}
+#stamwrap{bottom:calc(max(26px,env(safe-area-inset-bottom) + 18px) + 92px)}
+@media (min-width:900px){#minimap{width:140px;height:140px}#hudbtns{top:calc(max(8px,env(safe-area-inset-top)) + 204px)}.slot{width:52px;height:56px;font-size:21px}#roomname{top:calc(max(8px,env(safe-area-inset-top)) + 30px)}#inv{top:calc(max(8px,env(safe-area-inset-top)) + 56px)}#lightinfo{top:calc(max(8px,env(safe-area-inset-top)) + 120px)}}

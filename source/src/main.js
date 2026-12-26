@@ -161,7 +161,8 @@ function show(id, push = false) {
 function hideAll() { panels.forEach(p => $(p).classList.add('hidden')); panelStack = []; }
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', () => { const prev = panelStack.pop() || 'menu'; panels.forEach(p => $(p).classList.toggle('hidden', p !== prev)); }));
 let toastT = 0;
-function toast(msg, sec = 2.6) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), sec * 1000); }
+window.__toastUntil = 0;
+function toast(msg, sec = 2.6) { const t = $('toast'), h = $('hud'); const a = $('achpop'); if (a) a.classList.remove('show'); t.textContent = msg; t.classList.add('show'); h && h.classList.add('busy'); window.__toastUntil = performance.now() + sec * 1000; clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); h && h.classList.remove('busy'); }, sec * 1000); }
 function fade(to, text = '') { const f = $('fade'); f.textContent = text; f.style.opacity = to; return new Promise(r => setTimeout(r, 620)); }
 
 // ================= questions =================
@@ -288,12 +289,12 @@ function updateHUD() {
   $('score').textContent = G.score; $('streak').textContent = G.streak; $('coins').textContent = save.coins;
   const R = G.room;
   if (!R) return;
-  if (G.mode === 'outside' && OUTC.O) { const O = OUTC.O; $('roomname').textContent = O.gateOpen > 0 ? 'गाँव की गली — भोर की ओर' : 'हवेली का आँगन — चाँदनी रात'; $('locks').textContent = `🔥 फाटक के दीये: ${O.solved}/4 · 🔑 ${G.inv.keys}`; updateInv(); return; }
+  if (G.mode === 'outside' && OUTC.O) { const O = OUTC.O; $('roomname').textContent = O.gateOpen > 0 ? 'गाँव की गली — भोर की ओर' : 'हवेली का आँगन — चाँदनी रात'; $('roomname').textContent += ` · दीये ${O.solved}/4`; updateInv(); return; }
   const inHub = Z.zone === -1 && G.mode !== 'daily';
   $('roomname').textContent = G.mode === 'daily' ? '🌑 दैनिक श्राप · ' + istDateKey() : inHub ? `मुख्य हॉल · मुहरें ${save.done.slice(0, 5).filter(Boolean).length}/5 · 📜 ${popcount(save.pages)}/8` : `${R.def.name} — ${R.def.sub}` + (roomDone(R.idx) ? ' ✓' : '');
   if (inHub) { $('locks').textContent = bossOpen() ? '⛓ तहखाने का फाटक खुला है!' : `🚪 किसी भी कमरे में जाएँ · 🔑 ${G.inv.keys}`; updateInv(); return; }
-  if (G.mode === 'daily' || R.idx === 5) $('locks').textContent = G.gauntlet ? `प्रश्न ${Math.min(G.gauntlet.i + 1, G.gauntlet.qs.length)}/${G.gauntlet.qs.length}` : 'वेदी तक जाएँ';
-  else { const n = R.locks.filter(l => l.type === 'padlock' && l.state === 'open').length; $('locks').textContent = R.exit.open ? '🚪 बड़ा दरवाज़ा खुला!' : `🔒 बड़े ताले: ${n}/3 · 🔑 ${G.inv.keys}`; }
+  if (G.mode === 'daily' || R.idx === 5) $('locks').textContent = G.gauntlet ? `प्रश्न ${Math.min(G.gauntlet.i + 1, G.gauntlet.qs.length)}/${G.gauntlet.qs.length}` : 'वेदी तक जाएँ'; if (G.gauntlet) $('roomname').textContent += ' · ' + $('locks').textContent;
+  else { const n = R.locks.filter(l => l.type === 'padlock' && l.state === 'open').length; $('locks').textContent = R.exit.open ? '🚪 बड़ा दरवाज़ा खुला!' : `🔒 बड़े ताले: ${n}/3 · 🔑 ${G.inv.keys}`; $('roomname').textContent += R.exit.open ? ' · 🚪 खुला' : ` · 🔒 ${n}/3`; }
   updateInv();
 }
 function popcount(n) { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; }
@@ -307,7 +308,7 @@ function updateInv() {
   $('bTorch').style.width = (I.burn.torch / BURN.torch * 100) + '%'; $('bCandle').style.width = (I.burn.candle / BURN.candle * 100) + '%';
   $('tTorch').textContent = I.burn.torch > 0 ? Math.ceil(I.burn.torch) + 's' : 'मशाल'; $('tCandle').textContent = I.burn.candle > 0 ? Math.ceil(I.burn.candle) + 's' : 'मोमबत्ती';
   const a = I.active; $('lightinfo').textContent = a === 'lantern' ? `🏮 लालटेन · तेल ${Math.round(G.oil)}%` : `${a === 'torch' ? '🔥 मशाल' : '🕯️ मोमबत्ती'} जल रही है · ${Math.ceil(I.burn[a])} सेकंड`;
-  $('lightinfo').classList.toggle('low', a !== 'lantern' && I.burn[a] < 10);
+  $('lightinfo').classList.toggle('low', a !== 'lantern' && I.burn[a] < 10); $('lightinfo').classList.toggle('show', a !== 'lantern' || G.oil < 25);
 }
 function setLight(k, quiet) {
   const I = G.inv;
@@ -1225,5 +1226,5 @@ window.addEventListener('resize', onResize); window.addEventListener('orientatio
   // background: build the first room behind the menu (lazy, non-blocking)
   await fontP;
   try { await ensureHub(); } catch (e) { console.info('hub build failed', e); SDK.warn(); }
-  window.__game = G; window.__dbg = { OUTC, V4, persist, renderer, scene, startStory, startDaily, openLock, spirit, camera, setLight, collectItem, Z, save: () => save, ensureRoom, setActive, usePuzzle, readPage, bossOpen, respawnTo }; // hooks for automated tests
+  window.__game = G; window.__dbg = { OUTC, V4, persist, renderer, scene, startStory, startDaily, openLock, spirit, camera, setLight, collectItem, Z, save: () => save, ensureRoom, setActive, usePuzzle, readPage, bossOpen, respawnTo, toast }; // hooks for automated tests
 })();
