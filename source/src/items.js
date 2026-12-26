@@ -24,9 +24,16 @@ export function labelTex(lines, accent = '#ffd070', w = 512, h = 140, size = 66)
     roundRect(g, 4, 4, w - 8, h - 8, 22); g.fillStyle = 'rgba(6,4,2,0.86)'; g.fill();
     g.lineWidth = 6; g.strokeStyle = accent; g.stroke();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size}px ${FONT}`;
+    { const mw = Math.max(...arr.map(l => g.measureText(l).width)); if (mw > w - 40) { size = Math.floor(size * (w - 40) / mw); g.font = `700 ${size}px ${FONT}`; } }
     g.shadowColor = accent; g.shadowBlur = 14; g.fillStyle = '#ffffff';
     arr.forEach((l, i) => g.fillText(l, w / 2, h / 2 + (i - (arr.length - 1) / 2) * size * 1.2 + 4));
   });
+}
+// wall-mounted label: a flat plane parallel to the wall (sprites turn to the camera and cut into walls)
+export function wallLabel(lines, accent, sx, opts = {}) {
+  const tex = labelTex(lines, accent, opts.w, opts.h, opts.size); const asp = (opts.h || 140) / (opts.w || 512);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sx * asp), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  m.renderOrder = 3; if (opts.ry !== undefined) m.rotation.y = opts.ry; return m;
 }
 export function labelSprite(lines, accent, sx, opts = {}) {
   const tex = labelTex(lines, accent, opts.w, opts.h, opts.size);

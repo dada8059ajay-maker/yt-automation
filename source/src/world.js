@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildPadlock, buildBook, buildIndiaMap, labelSprite } from './items.js';
+import { buildPadlock, buildBook, buildIndiaMap, labelSprite, wallLabel } from './items.js';
 import { place, instanced, findNode, loadModel, blob, decal, cobweb, crackTex, dustTex, dripTex, dustMotes, lightShaft, framedPicture, loadPic } from './models.js';
 
 // ---------- texture / material library (Poly Haven CC0 textures, 512px webp) ----------
@@ -187,7 +187,7 @@ export class RoomBuilder {
       mesh(box(2.4, 3, 0.2, 2), corWall, 0, 1.5, endZ - 0.1, G, false); col(-1.2, 1.2, endZ - 1, endZ + 0.05);
       const arch = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.4), new THREE.MeshBasicMaterial({ map: glowTex(), color: idx < 5 ? new THREE.Color(ROOMS[Math.min(idx + 1, 5)].light).multiplyScalar(0.55) : new THREE.Color(0x220806), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
       arch.position.set(0, 1.25, endZ + 0.02); G.add(arch);
-      if (idx < 5) { const nx = labelSprite(['श्राप-मुहर', def.name], def.accent, 1.1, { w: 640, h: 220, size: 70 }); nx.position.set(0, 2.45, endZ + 0.4); G.add(nx); } R.passageEnd = new THREE.Vector3(0, 1.0, endZ + 0.8);
+      if (idx < 5) { const nx = wallLabel(['श्राप-मुहर', def.name], def.accent, 1.1, { w: 640, h: 220, size: 70 }); nx.position.set(0, 2.45, endZ + 0.03); G.add(nx); } R.passageEnd = new THREE.Vector3(0, 1.0, endZ + 0.8);
       this._sconce(R, woodM, metalM, -1.18, 1.9, pz, Math.PI / 2); this._sconce(R, woodM, metalM, 1.18, 1.9, pz - 1.5, -Math.PI / 2);
       const pl = new THREE.PointLight(0xffa050, 0, 6, 2); pl.position.set(0, 2.4, pz); G.add(pl); R.passageLight = pl;
     }
@@ -801,9 +801,9 @@ function dressRoom(R, idx) {
   const G = R.group, W = ROOM_W, L = ROOM_L, H = ROOM_H;
   for (const [x, z, ry] of [[-W / 2 + 0.02, -L / 2 + 0.02, 0], [W / 2 - 0.02, -L / 2 + 0.02, -Math.PI / 2], [-W / 2 + 0.02, L / 2 - 0.02, Math.PI / 2], [W / 2 - 0.02, L / 2 - 0.02, Math.PI]])
     cobweb(G, x, H - 0.02, z, ry, 1.2 + Math.random() * 0.5);
-  for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1; decal(G, crackTex(), side * (W / 2 - 0.005), 0.8 + Math.random() * 2.8, -L / 2 + 2 + Math.random() * (L - 4), 0, side * -Math.PI / 2, 1.2, 1.2, 0.75); }
-  for (let i = 0; i < 3; i++) decal(G, dripTex(), (Math.random() - 0.5) * (W - 3), H - 1.2, -L / 2 + 0.17, 0, 0, 1.2, 2.4, 0.8);
-  for (let i = 0; i < 5; i++) decal(G, dustTex(), (Math.random() - 0.5) * (W - 2), 0.006, (Math.random() - 0.5) * (L - 2), -Math.PI / 2, 0, 3, 3, 0.9);
+  for (let i = 0; i < 6; i++) { const side = i % 2 ? 1 : -1; decal(G, crackTex(), side * (W / 2 - 0.012), 0.8 + Math.random() * 2.8, -L / 2 + 2 + Math.random() * (L - 4), 0, side * -Math.PI / 2, 1.2, 1.2, 0.75); }
+  for (let i = 0; i < 3; i++) decal(G, dripTex(), (Math.random() - 0.5) * (W - 3), H - 1.2, -L / 2 + 0.012, 0, 0, 1.2, 2.4, 0.8);
+  for (let i = 0; i < 5; i++) decal(G, dustTex(), (Math.random() - 0.5) * (W - 2), 0.01, (Math.random() - 0.5) * (L - 2), -Math.PI / 2, 0, 3, 3, 0.9);
   const motes = dustMotes(G, 0, 0.3, 0, W - 1, H - 0.8, L - 1, 160); motes.userData.fx = 1;
   R.updaters.push((dt, t) => motes.userData.update(t));
 }
@@ -867,9 +867,9 @@ const EXTRAS = {
   },
   async geography(R, col, woodM, metalM, m) {
     const G = R.group, W = ROOM_W, L = ROOM_L;
-    await framedPicture(G, 'maps/world.webp', 3.7, 2.3, L / 2 - 0.08, Math.PI, 2.3, { glow: 0.2, label: plaque(['विश्व मानचित्र']) });
-    await framedPicture(G, 'maps/haryana_districts.webp', W / 2 * m - 0.08 * m, 3.78, 4.6, m > 0 ? -Math.PI / 2 : Math.PI / 2, 1.45, { glow: 0.2, label: plaque(['हरियाणा के ज़िले']) });
-    await framedPicture(G, 'maps/india_political.webp', -W / 2 * m + 0.08 * m, 3.78, -3.2, m > 0 ? Math.PI / 2 : -Math.PI / 2, 1.45, { glow: 0.2, label: plaque(['भारत का मानचित्र']) });
+    await framedPicture(G, 'maps/world.webp', 3.7, 2.3, L / 2 - 0.08, Math.PI, 2.3, { off: 0.08, glow: 0.2, label: plaque(['विश्व मानचित्र']) });
+    await framedPicture(G, 'maps/haryana_districts.webp', W / 2 * m - 0.08 * m, 3.78, 4.6, m > 0 ? -Math.PI / 2 : Math.PI / 2, 1.45, { off: 0.08, glow: 0.2, label: plaque(['हरियाणा के ज़िले']) });
+    await framedPicture(G, 'maps/india_political.webp', -W / 2 * m + 0.08 * m, 3.78, -3.2, m > 0 ? Math.PI / 2 : -Math.PI / 2, 1.45, { off: 0.08, glow: 0.2, label: plaque(['भारत का मानचित्र']) });
     { const mg = await place('magnifying_glass_01', G, 1.2, 1.03, 0.9, 0.6, 1.6, {}); mg.rotation.set(-Math.PI / 2, 0, 0.6); }
     await place('wooden_candlestick', G, -1.9, 1.01, 1.3, 0, 1.3);
     await place('WoodenChair_01', G, -4.3 * m, 0, -8.6, 0.3, 0.75); col(-4.3 * m - 0.35, -4.3 * m + 0.35, -9, -8.2);
@@ -892,7 +892,7 @@ const EXTRAS = {
     await place('brass_vase_01', G, -5.2 * m, 0, 2.6, 0, 1.2); await place('brass_vase_01', G, -5.2 * m, 0, 8.0, 1, 1.0);
     await place('carved_wooden_elephant', G, 3.8 * m + 0.6, 0.35, -2.8, -0.4, 3);
     for (const [x, z] of [[-2.5, -5], [2.5, 6], [-3, 7.5]]) await place('brass_diya_lantern', G, x, ROOM_H - 1.55, z, 0, 2.2, { noShadow: true });
-    await framedPicture(G, 'maps/haryana_districts.webp', -ROOM_W / 2 * m + 0.08 * m, 3.7, -5.6, m > 0 ? Math.PI / 2 : -Math.PI / 2, 1.5, { glow: 0.25, label: plaque(['हरियाणा: उत्तर से दक्षिण']) });
+    await framedPicture(G, 'maps/haryana_districts.webp', -ROOM_W / 2 * m + 0.08 * m, 3.7, -5.6, m > 0 ? Math.PI / 2 : -Math.PI / 2, 1.5, { off: 0.08, glow: 0.25, label: plaque(['हरियाणा: उत्तर से दक्षिण']) });
     // PUZZLE: arrange four district stones north -> south
     const names = ['रोहतक', 'पंचकूला', 'महेंद्रगढ़', 'करनाल'], answer = ['पंचकूला', 'करनाल', 'रोहतक', 'महेंद्रगढ़'];
     const stoneM = await pbr('castle_brick_07', { tint: 0xb8a890 });

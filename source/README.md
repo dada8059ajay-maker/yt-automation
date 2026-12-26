@@ -38,3 +38,9 @@ See `public/credits.json` (also shown in-game). Textures: 8 Poly Haven CC0 sets 
 - Padlocks/keys remain code-built (no suitable CC0 padlock GLB found on Poly Haven); everything else visible is a real model.
 - Headless test GPU (SwiftShader, 2 CPU cores) renders only ~1–2 fps, so real-device frame rate is unmeasured; draw calls ~330–430, ~0.3 M triangles per view; "कम" setting trims effects.
 - Not yet tested on a physical Android/iOS device or inside the YouTube app.
+
+## v4 (2026-12-27)
+- Fix: wall paintings/maps/plaques no longer flicker — real frame depth (backing board + moulding), 2.5 cm off the wall, polygonOffset on picture/decals, wall-aligned labels instead of camera-facing sprites.
+- Outside world (lazy chunk `src/outside.js`): haveli courtyard → 4 riddle shrines (riddle clues derived from the real PYQ answer, then the unchanged MCQ) → iron gate → village lane → road at dawn = true ending.
+- Performance (`src/v4.js`): static mesh merging (draw calls on "मध्यम": hall ~140, rooms ~75), hall/room visibility culling, single shadow light on medium, adaptive pixel ratio (mobile cap 1.5), first-play FPS probe picks graphics, post effects off on "कम", fewer book sets on weaker GPUs.
+- Minimap + full map (M), compass bar with objective arrow ("अगला लक्ष्य"), quest log, achievements, journal with lore + wrong-answer review (answer + explanation), local top-5 leaderboard, sprint/stamina (Shift / far joystick), crouch (C / 🧎), tutorial, vibration on scares, drier outdoor mix with crickets/owl.

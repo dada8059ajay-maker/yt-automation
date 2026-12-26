@@ -226,4 +226,30 @@ export class Audio {
     this._noiseBurst(t + 3.0, 0.4, 'lowpass', 220, 1, 0.5, 0.8);
   }
   ignite() { if (!this.ctx) return; const t = this.ctx.currentTime; this._noiseBurst(t, 0.6, 'lowpass', 1200, 0.7, 0.35, 0.3); this._tone(90, t, 0.4, 0.1, 'sine', 50, 0.2); }
+
+  // ---- v4 mix: duck the drone under questions, drier mix outdoors, outdoor ambience ----
+  mix(mode) { // 'room' | 'question' | 'outside'
+    if (!this.ctx || this._mixMode === mode) return; this._mixMode = mode; const t = this.ctx.currentTime;
+    this.verbGain.gain.setTargetAtTime(mode === 'outside' ? 0.18 : 0.55, t, 0.6);
+    if (this.droneNodes) this.droneNodes.f.frequency.setTargetAtTime(mode === 'question' ? 180 : mode === 'outside' ? 220 : 320, t, 0.4);
+    this._duck = mode === 'question' ? 0.5 : mode === 'outside' ? 0.45 : 1;
+  }
+  setDroneTensionV4(t) { if (!this.droneNodes) return; this.droneNodes.g.gain.setTargetAtTime((0.1 + 0.12 * t) * (this._duck || 1), this.ctx.currentTime, 0.5); }
+  outdoor(on) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (on && !this._amb) {
+      const g = c.createGain(); g.gain.value = 0; g.connect(this.master); g.gain.setTargetAtTime(1, t, 1.5);
+      const n = c.createBufferSource(); n.buffer = this.noiseBuf; n.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; const wg = c.createGain(); wg.gain.value = 0.07;
+      const lfo = c.createOscillator(); lfo.frequency.value = 0.09; const lg = c.createGain(); lg.gain.value = 0.05; lfo.connect(lg); lg.connect(wg.gain); n.connect(f); f.connect(wg); wg.connect(g); n.start(); lfo.start();
+      this._amb = { g, nodes: [n, lfo], timer: 0 };
+    } else if (!on && this._amb) { const a = this._amb; a.g.gain.setTargetAtTime(0, t, 0.3); setTimeout(() => { a.nodes.forEach(x => { try { x.stop(); } catch (e) { /* */ } }); a.g.disconnect(); }, 1500); this._amb = null; }
+  }
+  ambTick(dt) { // crickets, owl, distant dog
+    const a = this._amb; if (!a || this.ctx.state !== 'running') return; a.timer -= dt; const c = this.ctx, t = c.currentTime;
+    if (Math.random() < dt * 2.2) { const fr = 4200 + Math.random() * 900, pan = Math.random() * 2 - 1; for (let i = 0; i < 3; i++) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = fr; g.gain.setValueAtTime(0.0001, t + i * 0.06); g.gain.exponentialRampToValueAtTime(0.018, t + i * 0.06 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.06 + 0.045); let last = g; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); last = p; } o.connect(g); last.connect(a.g); o.start(t + i * 0.06); o.stop(t + i * 0.06 + 0.05); } }
+    if (a.timer <= 0) { a.timer = 9 + Math.random() * 12; if (Math.random() < 0.6) { [0, 0.45].forEach((d, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(k ? 330 : 390, t + d); o.frequency.exponentialRampToValueAtTime(k ? 300 : 360, t + d + 0.35); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.06, t + d + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.4); o.connect(g); this._out(g, 0.6); o.start(t + d); o.stop(t + d + 0.45); }); }
+      else { const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 900; o.frequency.setValueAtTime(500, t); o.frequency.linearRampToValueAtTime(760, t + 0.5); o.frequency.linearRampToValueAtTime(420, t + 1.8); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.025, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9); o.connect(f); f.connect(g); this._out(g, 0.9); o.start(t); o.stop(t + 2); } }
+  }
+  breath() { if (!this.ctx) return; const t = this.ctx.currentTime; for (let i = 0; i < 3; i++) this._noiseBurst(t + i * 0.55, 0.4, 'bandpass', 900, 0.8, 0.07, 0.1); }
+  bell() { if (!this.ctx) return; const t = this.ctx.currentTime; [520, 1310, 2080].forEach((f, i) => this._tone(f, t, 2.4 - i * 0.6, 0.08 / (i + 1), 'sine', 0, 0.7)); }
 }

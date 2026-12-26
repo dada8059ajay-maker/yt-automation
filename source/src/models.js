@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 export let LOW = false; export function setLowModels(v) { LOW = v; }
+let BOOKS = 1; export function setBookDensity(v) { BOOKS = v; } // fewer book sets on weaker GPUs (they are most of the triangles)
 
 export function loadModel(name) {
   if (!cache.has(name)) cache.set(name, new Promise((res) => {
@@ -53,6 +54,7 @@ async function merged(name) {
 // list: [[x,y,z,ry,s], ...]
 export async function instanced(name, parent, list, shadow = true) {
   if (!list.length) return [];
+  if (BOOKS < 1 && name.startsWith('book_')) { list = list.filter((l, i) => ((i * 2654435761) >>> 0) % 1000 < BOOKS * 1000); if (!list.length) return []; }
   const parts = await merged(name); const out = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
   for (const { mat, geo } of parts) {
@@ -102,9 +104,11 @@ export function dripTex() {
     for (let i = 0; i < 14; i++) { const x = Math.random() * w, l = 40 + Math.random() * 200; const gr = g.createLinearGradient(0, 0, 0, l); gr.addColorStop(0, 'rgba(20,14,8,0.55)'); gr.addColorStop(1, 'rgba(20,14,8,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + Math.random() * 5, l); }
   }));
 }
+const _decalMats = new Map();
 // flat decal on a surface. normal axis given by rotation
 export function decal(parent, tex, x, y, z, rx, ry, w, h, opacity = 1) {
-  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+  const key = tex.uuid + ':' + opacity; let m = _decalMats.get(key);
+  if (!m) { m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }); m.userData.decal = true; m.userData.shared = true; _decalMats.set(key, m); }
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.set(rx, ry, 0, 'YXZ'); p.renderOrder = 2; p.userData.fx = 1; parent.add(p); return p;
 }
 // cobweb spanning a corner: (x,z) corner point, ry orientation, at ceiling height y
@@ -133,15 +137,30 @@ export function lightShaft(parent, x, y, z, len, r0, r1, color, tiltX = 0, tiltZ
 // framed picture using the fancy frame model, picture texture fitted inside.
 const texLoader = new THREE.TextureLoader();
 export function loadPic(url) { return new Promise(r => texLoader.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; r(t); }, undefined, () => r(null))); }
+// framed picture: real depth (backing board + CC0 moulding), whole frame 2.5 cm off the wall, picture recessed
+// inside the moulding and in front of the backing. Callers pass a point ~6-8 cm off the wall; the frame is pulled back to it.
+let _backM = null;
 export async function framedPicture(parent, url, x, y, z, ry, w, opts = {}) {
   const tex = await loadPic(url); const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
+  const inner = new THREE.Group(); inner.position.z = -(opts.off ?? 0.06) + 0.025; g.add(inner); // back face of the frame sits 2.5 cm off the wall
+  if (tex) { tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; }
   const asp = tex && tex.image ? tex.image.width / tex.image.height : 1; const h = w / asp;
-  const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: opts.rough ?? 0.85, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: opts.glow ?? 0.12 }));
-  pic.position.z = 0.035; g.add(pic);
-  // frame from the CC0 model: scale its frame to fit (model frame is 0.60 x 0.46 with canvas ~0.5 x 0.36)
-  const fr = await place('fancy_picture_frame_01', g, 0, 0, 0, 0, 1, { noShadow: true });
+  _backM = _backM || new THREE.MeshStandardMaterial({ color: 0x1a120a, roughness: 0.95 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(w * 1.16, h * 1.16, 0.03), _backM); back.position.z = 0.015; back.receiveShadow = true; inner.add(back); // z 0 .. 0.03
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: opts.rough ?? 0.85, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: opts.glow ?? 0.12, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  pic.position.z = 0.036; pic.receiveShadow = true; inner.add(pic);
+  // CC0 moulding (model frame 0.60 x 0.46, opening ~0.5 x 0.36, depth 0.002..0.022): front lip ends at ~0.058, in front of the picture
+  const fr = await place('fancy_picture_frame_01', inner, 0, 0, 0, 0, 1, { noShadow: true });
   const canvas = findNode(fr, 'canvas'); if (canvas) canvas.visible = false;
-  fr.scale.set(w / 0.5, h / 0.36, 1.2); fr.position.z = 0.0;
-  if (opts.label) { g.add(opts.label); opts.label.position.set(0, -h / 2 - 0.16, 0.05); }
+  fr.scale.set(w / 0.5, h / 0.36, 2.0); fr.position.z = 0.012;
+  // thin glass-like sheen is skipped on purpose (it z-fights on mobile GPUs)
+  if (opts.label) {
+    let lb = opts.label;
+    if (lb.isSprite) { const s = lb.scale; lb = new THREE.Mesh(new THREE.PlaneGeometry(s.x, s.y), new THREE.MeshBasicMaterial({ map: lb.material.map, transparent: true, toneMapped: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); lb.renderOrder = 3; }
+    // small wooden plaque board behind the label text, also off the wall
+    const lh = lb.geometry.parameters.height, below = y - 0.64 * h - 0.06 - lh > 1.5, ly = below ? -0.64 * h - 0.06 - lh / 2 : 0.64 * h + 0.06 + lh / 2; // below the moulding's outer edge (moulding is 1.28x the picture)
+    const pb = new THREE.Mesh(new THREE.BoxGeometry(lb.geometry.parameters.width * 0.98, lh * 0.92, 0.02), _backM); pb.position.set(0, ly, 0.01); inner.add(pb);
+    lb.position.set(0, ly, 0.0215); inner.add(lb);
+  }
   return g;
 }

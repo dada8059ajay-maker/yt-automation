@@ -576,5 +576,6 @@
    "v3": 1
   }
  ],
- "note": "No paid assets. No gore. All third-party assets are CC0 / OFL / MIT. v3: all props are CC0 Poly Haven GLB models; maps rendered from public-domain / CC BY 4.0 data (credit above); historical paintings are public domain (Wikimedia Commons). Decals, cobwebs and dust are generated in code."
+ "note": "No paid assets. No gore. All third-party assets are CC0 / OFL / MIT. v3: all props are CC0 Poly Haven GLB models; maps rendered from public-domain / CC BY 4.0 data (credit above); historical paintings are public domain (Wikimedia Commons). Decals, cobwebs and dust are generated in code.",
+ "v4_note": "v4 (2026-12-27): outside world (haveli courtyard, well, banyan, temple, fields, sky, moon) is procedural code + existing CC0 Poly Haven textures/iron gate model; all sounds synthesized. No new third-party assets."
 }

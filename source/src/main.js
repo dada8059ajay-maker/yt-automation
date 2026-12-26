@@ -5,7 +5,8 @@ import { Audio } from './audio.js';
 import { RoomBuilder, ROOMS, ROOM_W, ROOM_L, COR_L, COR_W, buildSpirit, buildLantern, FONT, preloadSets } from './world.js';
 import { makeItem, buildTorch, buildCandle, buildKey, ITEM_INFO } from './items.js';
 import { buildHub, placeRoom, padLights, PLACES, HALL, PAGES, makePage } from './level.js';
-import { setLowModels } from './models.js';
+import { setLowModels, setBookDensity } from './models.js';
+import { initV4, mergeStatic } from './v4.js';
 
 // ================= basic setup =================
 const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -37,7 +38,7 @@ const postMat = new THREE.ShaderMaterial({
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
 // ================= persistent data =================
-const DEFAULT_SAVE = { v: 2, rooms: [0, 0, 0, 0, 0, 0], done: [0, 0, 0, 0, 0, 0], puz: [0, 0, 0, 0, 0, 0], inv: { keys: 0, torch: 0, candle: 0 }, pages: 0, comp: 0, unlocked: 0, best: 0, coins: 3, stickers: 0, totalCorrect: 0, won: false, daily: {}, settings: { sound: true, vol: 0.8, sens: 1, quality: 'auto' } };
+const DEFAULT_SAVE = { v: 2, rooms: [0, 0, 0, 0, 0, 0], done: [0, 0, 0, 0, 0, 0], puz: [0, 0, 0, 0, 0, 0], inv: { keys: 0, torch: 0, candle: 0 }, pages: 0, comp: 0, ach: 0, wrong: [], board: [], stats: { caught: 0, sprint: 0, runCaught: 0 }, tut: 0, out: 0, esc: false, autoQ: null, runT: 0, unlocked: 0, best: 0, coins: 3, stickers: 0, totalCorrect: 0, won: false, daily: {}, settings: { sound: true, vol: 0.8, sens: 1, quality: 'auto' } };
 let save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
 async function loadSave() {
   const d = await SDK.load();
@@ -55,11 +56,12 @@ function persist(now = false) {
   if (now) { SDK.save(save); return; }
   clearTimeout(saveTimer); saveTimer = setTimeout(() => SDK.save(save), 400);
 }
-function quality() { const q = save.settings.quality; return q === 'auto' ? (isMobile ? 'med' : 'high') : q; }
+function quality() { const q = save.settings.quality; return q === 'auto' ? (save.autoQ || (isMobile ? 'med' : 'high')) : q; }
 function applyQuality() {
   const q = quality(); const dpr = window.devicePixelRatio || 1;
-  renderer.setPixelRatio(Math.min(dpr, q === 'high' ? 2 : q === 'med' ? 1.5 : 1));
-  renderer.shadowMap.enabled = q !== 'low'; setLowModels(q === 'low');
+  renderer.setPixelRatio(V4 ? V4.basePR() : Math.min(dpr, isMobile ? 1.25 : q === 'high' ? 2 : q === 'med' ? 1.5 : 1));
+  renderer.shadowMap.enabled = q !== 'low'; setLowModels(q === 'low'); setBookDensity(q === 'high' ? 1 : q === 'med' ? 0.6 : 0.38);
+  G.post = q !== 'low';
   onResize();
 }
 
@@ -84,6 +86,12 @@ ui.innerHTML = `
   <div id="joy" class="hidden"><div id="knob"></div></div>
   <div id="touchhelp" class="hidden"><span>⬅ बाएँ: चलें</span><span>दाएँ: देखें ➡</span></div>
   <div id="toast"></div>
+  <canvas id="compass" width="300" height="30"></canvas>
+  <div id="objtext"></div>
+  <canvas id="minimap" width="192" height="192"></canvas>
+  <div id="hudbtns"><button id="bJournal" aria-label="journal">📖</button><button id="bCrouch" aria-label="crouch">🧎</button></div>
+  <div id="stamwrap" class="hidden"><div id="stam"></div></div>
+  <div id="achpop"></div>
 </div>
 <div id="menu" class="panel hidden"><div class="box">
   <h1>अंधेरी लाइब्रेरी<small>HSSC का श्राप</small></h1>
@@ -91,6 +99,7 @@ ui.innerHTML = `
   <button class="btn red" id="bContinue">▶ खेल शुरू करें</button>
   <button class="btn" id="bRooms">🚪 कमरा चुनें</button>
   <button class="btn" id="bDaily">🌑 दैनिक श्राप (आज के 10 प्रश्न)</button>
+  <button class="btn" id="bJournalM">📖 डायरी · गलत उत्तर · रिकॉर्ड</button>
   <div class="row"><button class="btn small" id="bHow">❓ कैसे खेलें</button><button class="btn small" id="bSettings">⚙ सेटिंग्स</button><button class="btn small" id="bCredits">📜 क्रेडिट्स</button></div>
   <p class="menu-hint" id="menuStats"></p>
 </div></div>
@@ -112,14 +121,15 @@ ui.innerHTML = `
   <div class="row"><span>🔊 आवाज़</span><button class="btn small" id="sSound">चालू</button></div>
   <div class="row"><span>वॉल्यूम</span><input type="range" id="sVol" min="0" max="1" step="0.05"></div>
   <div class="row"><span>देखने की गति</span><input type="range" id="sSens" min="0.3" max="2.5" step="0.1"></div>
+  <div class="row"><span>📳 कंपन</span><button class="btn small" id="sVib">चालू</button></div>
   <div class="row"><span>ग्राफ़िक्स</span><select id="sQual"><option value="auto">स्वचालित</option><option value="low">कम (तेज़)</option><option value="med">मध्यम</option><option value="high">उच्च</option></select></div>
-  <p class="menu-hint">"कम" = तेज़ (परछाइयाँ, धूल, कोहरा बंद)। बदलाव खेल दोबारा खोलने पर पूरी तरह लागू होगा।</p>
+  <p class="menu-hint" id="qualInfo"></p><p class="menu-hint">"कम" = तेज़ (परछाइयाँ, धूल, कोहरा, फ़िल्म-इफ़ेक्ट बंद)। बदलाव खेल दोबारा खोलने पर पूरी तरह लागू होगा।</p>
   <button class="btn red" id="sReset">🗑 प्रगति मिटाएँ</button>
   <button class="btn" data-back>↩ वापस</button></div></div>
 <div id="credits" class="panel hidden"><div class="box"><h2>क्रेडिट्स</h2><div id="credlist">लोड हो रहा है…</div><button class="btn" data-back>↩ वापस</button></div></div>
 <div id="pause" class="panel hidden"><div class="box"><h2>⏸ रुका हुआ</h2>
   <button class="btn red" id="pResume">▶ जारी रखें</button><button class="btn" id="pRestart">↻ कमरे के दरवाज़े पर लौटें</button>
-  <button class="btn" id="pSettings">⚙ सेटिंग्स</button><button class="btn" id="pMenu">🏠 मुख्य मेनू</button></div></div>
+  <button class="btn" id="pMap">🗺 नक्शा</button><button class="btn" id="pJournal">📖 डायरी</button><button class="btn" id="pSettings">⚙ सेटिंग्स</button><button class="btn" id="pMenu">🏠 मुख्य मेनू</button></div></div>
 <div id="q" class="panel hidden"><div class="box">
   <div id="qhead"><span id="qroom"></span><span id="qcount"></span></div>
   <div id="qtext"></div><div id="opts"></div>
@@ -134,11 +144,15 @@ ui.innerHTML = `
 <div id="win" class="panel hidden"><div class="box"><h2 id="winTitle">🌅 भोर हो गई… श्राप टूट गया!</h2><p id="winText" style="text-align:center"></p>
   <button class="btn red" id="wMenu">🏠 मुख्य मेनू</button></div></div>
 <div id="page" class="panel hidden"><div class="box parch"><h2 id="pgTitle"></h2><p id="pgText"></p><p class="menu-hint" id="pgCount"></p><button class="btn red" id="pgClose">✔ आगे बढ़ें</button></div></div>
+<div id="map" class="panel hidden"><div class="box mapbox"><h2>🗺 नक्शा</h2><canvas id="fullmap"></canvas><p class="menu-hint" id="mapinfo"></p><p class="menu-hint">✓ हरा = पूरा कमरा · पीला घेरा = अगला लक्ष्य · तीर = आप</p><button class="btn red" id="mapClose">↩ खेल में लौटें</button></div></div>
+<div id="journal" class="panel hidden"><div class="box jbox"><h2>📖 डायरी</h2><div id="jtabs"><button data-t="quest">🎯 लक्ष्य</button><button data-t="lore">📜 पन्ने</button><button data-t="wrong">❌ गलत उत्तर</button><button data-t="ach">🏆 उपलब्धि</button><button data-t="board">📊 रिकॉर्ड</button></div><div id="jbody"></div><button class="btn red" id="jClose">↩ वापस</button></div></div>
+<div id="tut" class="panel hidden"><div class="box parch"><h2 id="tutTitle"></h2><p id="tutText"></p><p class="menu-hint" id="tutStep"></p><button class="btn red" id="tutNext">आगे ▶</button><button class="btn small" id="tutSkip">छोड़ें</button></div></div>
+<div id="riddle" class="panel hidden"><div class="box parch"><h2 id="rdTitle"></h2><div id="rdText"></div><button class="btn red" id="rdAnswer">🗝 उत्तर दें</button><button class="btn small" id="rdLater">बाद में</button></div></div>
 <div id="cine" class="hidden"><div class="bar top"></div><div class="bar bot"></div><div id="cineText"></div><button class="btn small" id="cineSkip">छोड़ें ⏭</button></div>
 <div id="flash"></div>
 <div id="fade"></div>`;
 const $ = id => document.getElementById(id);
-const panels = ['menu', 'rooms', 'how', 'settings', 'credits', 'pause', 'q', 'fb', 'caught', 'win', 'page'];
+const panels = ['menu', 'rooms', 'how', 'settings', 'credits', 'pause', 'q', 'fb', 'caught', 'win', 'page', 'map', 'journal', 'tut', 'riddle'];
 let panelStack = [];
 function show(id, push = false) {
   if (push) { const cur = panels.find(p => !$(p).classList.contains('hidden')); if (cur) panelStack.push(cur); } else panelStack = [];
@@ -188,7 +202,7 @@ async function ensureHub() {
   if (Z.hub) return Z.hub;
   if (!Z.hubP) Z.hubP = (async () => {
     builder.quality = quality();
-    const H = await buildHub(quality()); lowFx(H.group); scene.add(H.group); Z.hub = H;
+    const H = await buildHub(quality()); try { H.v4merged = mergeStatic(H); } catch (e) { console.info('merge', e); } lowFx(H.group); scene.add(H.group); Z.hub = H;
     H.pages.forEach(p => { if (save.pages & (1 << p.id)) p.obj.visible = false; Z.pages.push(p); });
     // the patrolling ghost of the hall (no gore: a shadow with ember eyes)
     const gh = buildSpirit(); gh.position.set(10, 0, 0); scene.add(gh);
@@ -215,6 +229,7 @@ function ensureRoom(idx) {
       const pg = makePage(pid, R.group, lp.x, lp.y, lp.z); pg.room = idx; R.group.updateMatrixWorld(true); pg.obj.getWorldPosition(pg.wpos);
       if (save.pages & (1 << pid)) pg.obj.visible = false; Z.pages.push(pg);
     }
+    try { R.v4merged = mergeStatic(R); } catch (e) { console.info('merge', e); }
     lowFx(R.group); R.group.visible = false; scene.add(R.group); Z.rooms[idx] = R;
     refreshGate();
     return R;
@@ -273,6 +288,7 @@ function updateHUD() {
   $('score').textContent = G.score; $('streak').textContent = G.streak; $('coins').textContent = save.coins;
   const R = G.room;
   if (!R) return;
+  if (G.mode === 'outside' && OUTC.O) { const O = OUTC.O; $('roomname').textContent = O.gateOpen > 0 ? 'गाँव की गली — भोर की ओर' : 'हवेली का आँगन — चाँदनी रात'; $('locks').textContent = `🔥 फाटक के दीये: ${O.solved}/4 · 🔑 ${G.inv.keys}`; updateInv(); return; }
   const inHub = Z.zone === -1 && G.mode !== 'daily';
   $('roomname').textContent = G.mode === 'daily' ? '🌑 दैनिक श्राप · ' + istDateKey() : inHub ? `मुख्य हॉल · मुहरें ${save.done.slice(0, 5).filter(Boolean).length}/5 · 📜 ${popcount(save.pages)}/8` : `${R.def.name} — ${R.def.sub}` + (roomDone(R.idx) ? ' ✓' : '');
   if (inHub) { $('locks').textContent = bossOpen() ? '⛓ तहखाने का फाटक खुला है!' : `🚪 किसी भी कमरे में जाएँ · 🔑 ${G.inv.keys}`; updateInv(); return; }
@@ -368,6 +384,7 @@ function updatePops(dt, t) {
 // ================= flow =================
 async function startStory(idx, toRoomDoor = false) {
   audio.init(); applyAudio();
+  if (save.won && !save.esc && !toRoomDoor) { G.score = G.score || 0; return OUTC.go(false); }
   hideAll(); await fade(1, 'अंधेरा गहरा रहा है…');
   G.mode = 'story'; G.score = G.score || 0;
   const I = G.inv; I.keys = save.inv.keys | 0; I.torch = save.inv.torch | 0; I.candle = save.inv.candle | 0; I.burn.torch = 0; I.burn.candle = 0; I.active = 'lantern';
@@ -398,8 +415,9 @@ async function startDaily() {
   toast('दैनिक श्राप: वेदी के पास जाकर 10 प्रश्न शुरू करें', 3.5);
   buildAllRooms(5);
 }
-function enterPlay() { G.state = 'play'; $('hud').classList.remove('hidden'); $('touchhelp').classList.toggle('hidden', !isTouch); updateHUD(); }
+function enterPlay() { G.state = 'play'; $('hud').classList.remove('hidden'); $('touchhelp').classList.toggle('hidden', !isTouch); audio.mix(G.mode === 'outside' ? 'outside' : 'room'); updateHUD(); V4.startProbe(); if (G.mode !== 'daily') V4.tutorial(false); }
 function toMenu() {
+  if (G.mode === 'outside') OUTC.leave();
   hideAll(); G.state = 'menu'; $('hud').classList.add('hidden'); exitPointer();
   refreshMenu(); show('menu');
 }
@@ -424,7 +442,7 @@ function openQuestion(q, lock, opts = {}) {
   });
   $('qHint').textContent = `50-50 (🪙 ${save.coins})`; $('qHint').disabled = save.coins <= 0; G.hintUsed = false;
   G.qTimerMax = opts.timer || 0; G.qTimer = G.qTimerMax; $('timer').classList.toggle('hidden', !G.qTimerMax);
-  show('q');
+  show('q'); audio.mix('question');
 }
 function useHint() {
   if (G.state !== 'question' || G.hintUsed || save.coins <= 0) return;
@@ -454,6 +472,7 @@ function answer(i) {
   } else {
     G.streak = 0; G.oil = Math.max(0, G.oil - 25); audio.wrong(); G.spiritRush = 1.6; G.shake = 0.4;
   }
+  if (V4) V4.onAnswer(q, ok);
   persist();
   setTimeout(() => showFeedback(ok, i < 0), 650);
 }
@@ -472,7 +491,8 @@ function afterFeedback() {
   hideAll();
   if (G.oil <= 0) { caught(); return; }
   if (G.gauntlet) { if (G.lastOk || true) nextGauntlet(); return; }
-  G.state = 'play';
+  G.state = 'play'; audio.mix(G.mode === 'outside' ? 'outside' : 'room');
+  if (G.qLock && G.qLock.outside) { OUTC.answered(G.qLock, G.lastOk); updateHUD(); return; }
   if (G.lastOk && G.qLock) openLock(G.qLock);
   updateHUD();
 }
@@ -486,12 +506,13 @@ function openLock(l) {
   const pn = R.locks.filter(x => x.type === 'padlock' && x.state === 'open').length;
   if (l.type === 'padlock') toast(pn >= 3 ? '🔓 तीसरा ताला खुल रहा है…' : `🔓 बड़ा ताला खुला! बाकी: ${3 - pn}`, 2);
   else toast({ door: '🚪 दरवाज़ा खुला — अंदर कुछ चमक रहा है!', chest: '🧰 संदूक खुला — कुछ निकल रहा है!', book: '📖 किताब खुली — सुराग पढ़ें!' }[l.type], 2);
+  if (V4) V4.event('lock');
   updateHUD();
 }
 function openExit() {
   const R = G.room; if (R.exit.open) return;
   R.exit.open = true; R.exit.col.disabled = true; R.exit.chainT = 0.0001;
-  save.done[R.idx] = 1; save.unlocked = Math.max(save.unlocked, save.done.filter(Boolean).length); if (G.score > save.best) save.best = G.score; SDK.sendScore(save.best); persist(true); refreshGate();
+  save.done[R.idx] = 1; save.unlocked = Math.max(save.unlocked, save.done.filter(Boolean).length); if (G.score > save.best) save.best = G.score; SDK.sendScore(save.best); persist(true); refreshGate(); if (V4) V4.event('room');
   setTimeout(() => { audio.bigCreak(); toast(bossOpen() ? '⛓ पाँचों मुहरें मिल गईं! हॉल में तहखाने का लोहे का फाटक खुल गया' : `🏅 ${R.def.name} पूरा! मुहर मिली (${save.done.slice(0, 5).filter(Boolean).length}/5) — पीछे के गलियारे में पन्ना पढ़ें, फिर हॉल से दूसरे कमरे में जाएँ`, 4.5); }, 700);
   updateHUD();
 }
@@ -520,17 +541,17 @@ function finishGauntlet() {
     $('winTitle').textContent = '🌑 दैनिक श्राप पूरा!';
     $('winText').innerHTML = `आज के 10 प्रश्नों में सही: <b>${g.correct}/10</b><br>अंक: ${G.score}<br>कल फिर नया श्राप जागेगा…`;
   } else {
-    save.won = true; save.unlocked = 6;
+    save.won = true; save.unlocked = 6; if (V4) V4.event('boss');
     $('winTitle').textContent = '🌅 भोर हो गई… श्राप टूट गया!';
     $('winText').innerHTML = `खिड़कियों से सुबह की पहली किरण आई और आत्मा धुएँ में बदलकर गायब हो गई।<br>आप लाइब्रेरी से आज़ाद हैं — और HSSC के लिए और भी तैयार!<br><br>अंतिम अंक: <b>${G.score}</b>`;
     audio.win(); G.winT = 0.0001;
   }
   if (G.score > save.best) save.best = G.score;
   SDK.sendScore(save.best); persist(true);
-  if (g.daily) { G.state = 'win'; setTimeout(() => show('win'), 200); } else { G.state = 'ending'; G.ending = { t: 0, from: G.pos.clone(), yaw: G.yaw }; hideAll(); $('hud').classList.add('hidden'); $('cine').classList.remove('hidden'); }
+  if (g.daily) { G.state = 'win'; setTimeout(() => show('win'), 200); } else { G.state = 'transition'; G.winT = 0.0001; hideAll(); setTimeout(() => OUTC.go(true), 2600); }
 }
 function caught() {
-  G.state = 'caught'; G.caughtT = 0; audio.scream(); exitPointer();
+  G.state = 'caught'; G.caughtT = 0; audio.scream(); exitPointer(); if (V4) V4.event('caught');
   const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.9; f.style.background = '#600';
   requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0; });
   if (G.gauntlet && G.gauntlet.daily) {
@@ -550,7 +571,8 @@ window.addEventListener('keydown', e => {
   keys[e.code] = true;
   if (G.state === 'question') { const n = parseInt(e.key, 10); if (n >= 1 && n <= 4) answer(n - 1); if (e.code === 'KeyH') useHint(); }
   else if (G.state === 'feedback' && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) afterFeedback();
-  else if (G.state === 'play') { if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') interact(); if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(); if (e.code === 'KeyQ') cycleLight(); }
+  else if (G.state === 'play') { if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') interact(); if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(); if (e.code === 'KeyQ') cycleLight(); if (e.code === 'KeyM') V4.openMap(); if (e.code === 'KeyJ') V4.openJournal('quest'); if (e.code === 'KeyC' || e.code === 'ControlLeft') V4.toggleCrouch(); }
+  else if ((G.state === 'map' && (e.code === 'KeyM' || e.code === 'Escape')) || (G.state === 'journal' && (e.code === 'KeyJ' || e.code === 'Escape'))) backToPlay();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 function look(dx, dy) { const s = 0.0032 * save.settings.sens; G.yaw -= dx * s; G.pitch = Math.max(-1.2, Math.min(1.2, G.pitch - dy * s)); }
@@ -578,7 +600,7 @@ canvas.addEventListener('touchmove', e => {
     const dx = t.clientX - s.x, dy = t.clientY - s.y; s.x = t.clientX; s.y = t.clientY; s.moved += Math.abs(dx) + Math.abs(dy);
     if (s.kind === 'look') look(dx * 1.6, dy * 1.6);
     else {
-      let jx = t.clientX - s.x0, jy = t.clientY - s.y0; const L = Math.hypot(jx, jy), max = 50;
+      let jx = t.clientX - s.x0, jy = t.clientY - s.y0; const L = Math.hypot(jx, jy), max = 50; move.run = L > max * 1.45; joy.classList.toggle('run', move.run);
       if (L > max) { jx *= max / L; jy *= max / L; }
       knob.style.transform = `translate(${jx}px,${jy}px)`; move.x = jx / max; move.y = -jy / max;
     }
@@ -587,7 +609,7 @@ canvas.addEventListener('touchmove', e => {
 function endTouch(e) {
   for (const t of e.changedTouches) {
     const s = touches[t.identifier]; if (!s) continue;
-    if (s.kind === 'joy') { move.x = move.y = 0; joy.classList.add('hidden'); }
+    if (s.kind === 'joy') { move.x = move.y = 0; move.run = false; joy.classList.add('hidden'); }
     else if (s.moved < 12 && performance.now() - s.t0 < 300 && G.state === 'play') interact();
     delete touches[t.identifier];
   }
@@ -601,6 +623,7 @@ function interact() {
   if (G.target.page) { readPage(G.target.page); return; }
   if (G.target.door) { const d = G.target.door; if (d.boss && !bossOpen()) { toast(`⛓ फाटक बंद है — पाँचों कमरों की मुहरें चाहिए (${save.done.slice(0, 5).filter(Boolean).length}/5)`, 3); audio.tick(); } else toast('कमरा तैयार हो रहा है…', 1.5); return; }
   if (G.target.puzzle) { usePuzzle(G.target); return; }
+  if (G.target.shrine) { OUTC.open(G.target.shrine); return; }
   const l = G.target;
   if (l.type === 'padlock' && G.inv.keys <= 0) { toast('🔑 पहले चाबी ढूँढें — संदूकों और किताब में चाबियाँ छिपी हैं', 3); audio.tick(); return; }
   if (!G.deck) { toast('प्रश्न लोड हो रहे हैं…', 1.5); return; }
@@ -612,6 +635,21 @@ function pauseGame() { if (G.state !== 'play') return; G.state = 'paused'; exitP
 // ================= buttons =================
 const on = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); audio.init(); applyAudio(); fn(); });
 on('bContinue', () => startStory(0, false));
+on('bJournalM', () => V4.openJournal('quest'));
+on('pMap', () => { hideAll(); G.state = 'play'; V4.openMap(); });
+on('pJournal', () => { V4.openJournal('quest'); });
+on('mapClose', () => backToPlay());
+on('jClose', () => { if (G.state === 'journal') backToPlay(); else { const prev = panelStack.pop() || 'menu'; panels.forEach(p => $(p).classList.toggle('hidden', p !== prev)); } });
+document.querySelectorAll('#jtabs button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); V4.openJournal(b.dataset.t); }));
+on('tutNext', () => V4.tutNext(false)); on('tutSkip', () => V4.tutNext(true));
+on('rdAnswer', () => OUTC.ask()); on('rdLater', () => backToPlay());
+on('sVib', () => { save.settings.vib = save.settings.vib === false; persist(); syncSettings(); if (save.settings.vib) V4.vib(80); });
+$('minimap').addEventListener('click', e => { e.stopPropagation(); V4.openMap(); });
+$('minimap').addEventListener('touchstart', e => { e.stopPropagation(); }, { passive: true });
+for (const id of ['bJournal', 'bCrouch']) $(id).addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+on('bJournal', () => { if (G.state === 'play') V4.openJournal('quest'); });
+on('bCrouch', () => { if (G.state === 'play') V4.toggleCrouch(); });
+function backToPlay() { hideAll(); G.state = 'play'; updateHUD(); }
 on('pgClose', () => { hideAll(); G.state = 'play'; updateHUD(); });
 on('bRooms', () => {
   const box = $('roomBtns'); box.innerHTML = '';
@@ -644,6 +682,7 @@ function readPage(pg) {
   $('pgTitle').textContent = P.t; $('pgText').textContent = P.b; $('pgCount').textContent = `श्राप के पन्ने: ${popcount(save.pages)}/8`;
   G.state = 'reading'; exitPointer(); show('page');
   if (popcount(save.pages) === 8) { save.coins = Math.min(9, save.coins + 2); persist(); }
+  if (V4) V4.event('page');
 }
 function solvePuzzle(R, silent) {
   const P = R.puzzle; if (P.solved) return; P.solved = true;
@@ -653,7 +692,7 @@ function solvePuzzle(R, silent) {
   const b = R.bonus; if (!b) return;
   if (silent || save.puz[R.idx] > 1) { b.state = 'open'; b.anim = 1; b.popped = true; b.pivot.rotation.x = b.openRotX; b.glow.material.opacity = 0.4; b.ring.visible = false; b.rune.visible = false; return; }
   b.state = 'open'; b.anim = 0.0001; b.rune.visible = false; audio.creak(); audio.unlock();
-  save.puz[R.idx] = 2; persist();
+  save.puz[R.idx] = 2; persist(); if (V4) V4.event('puzzle');
   toast('✨ पहेली हल! छिपा हुआ संदूक खुल रहा है…', 3);
 }
 function setStone(P, k, name) {
@@ -689,7 +728,8 @@ function usePuzzle(o) {
 async function restartRoom() {
   hideAll(); await fade(1, 'फिर से…');
   G.oil = 100; G.streak = 0; G.gauntlet = null; G.spiritRush = 0; G.shake = 0; G.pops = [];
-  if (G.mode === 'daily') { G.score = 0; const R = Z.rooms[5]; G.pos.copy(R.wentry); G.yaw = PLACES[5].s < 0 ? 0 : Math.PI; }
+  if (G.mode === 'outside') { OUTC.respawn(); }
+  else if (G.mode === 'daily') { G.score = 0; const R = Z.rooms[5]; G.pos.copy(R.wentry); G.yaw = PLACES[5].s < 0 ? 0 : Math.PI; }
   else if (G.state === 'caught' || Z.zone === -1) respawnTo(-1);
   else { const R = Z.rooms[Z.active]; G.pos.copy(R.wspawn); G.yaw = PLACES[Z.active].s < 0 ? 0 : Math.PI; G.pitch = 0; }
   if (Z.ghost) { Z.ghost.x = 18; Z.ghost.chase = 0; Z.ghost.spot = 0; }
@@ -697,12 +737,12 @@ async function restartRoom() {
   enterPlay(); await fade(0);
 }
 function syncSettings() {
-  const s = save.settings; $('sSound').textContent = s.sound ? 'चालू' : 'बंद'; $('sVol').value = s.vol; $('sSens').value = s.sens; $('sQual').value = s.quality;
+  const s = save.settings; $('sVib').textContent = s.vib === false ? 'बंद' : 'चालू'; $('qualInfo').textContent = s.quality === 'auto' ? `स्वचालित: अभी "${{ low: 'कम', med: 'मध्यम', high: 'उच्च' }[quality()]}"` + (save.autoFps ? ` (मापा गया ${save.autoFps} FPS)` : ' — पहली बार खेलते समय FPS मापकर चुना जाएगा') : ''; $('sSound').textContent = s.sound ? 'चालू' : 'बंद'; $('sVol').value = s.vol; $('sSens').value = s.sens; $('sQual').value = s.quality;
 }
 on('sSound', () => { save.settings.sound = !save.settings.sound; syncSettings(); applyAudio(); persist(); });
 $('sVol').addEventListener('input', e => { save.settings.vol = +e.target.value; applyAudio(); persist(); });
 $('sSens').addEventListener('input', e => { save.settings.sens = +e.target.value; persist(); });
-$('sQual').addEventListener('change', e => { save.settings.quality = e.target.value; applyQuality(); persist(); });
+$('sQual').addEventListener('change', e => { save.settings.quality = e.target.value; if (e.target.value === 'auto') { save.autoQ = null; save.autoFps = 0; } applyQuality(); persist(); syncSettings(); });
 on('sReset', () => {
   if (!confirm('सारी प्रगति मिटा दें?')) return;
   const st = save.settings; save = JSON.parse(JSON.stringify(DEFAULT_SAVE)); save.settings = st; persist(true); refreshMenu(); toast('प्रगति मिटा दी गई'); setTimeout(() => location.reload(), 600);
@@ -731,6 +771,7 @@ window.addEventListener('error', () => SDK.error());
 // ================= simulation =================
 const tmpV = new THREE.Vector3();
 function* allColliders() {
+  if (G.mode === 'outside' && OUTC.O) { yield* OUTC.O.colliders; return; }
   if (Z.hub) { yield* Z.hub.colliders; }
   for (const R of Z.rooms) if (R && Math.abs(G.pos.x - (R.bounds.minX + R.bounds.maxX) / 2) < 14 && (Z.zone === R.idx || Math.abs(G.pos.z) < 8)) yield* R.wcol;
 }
@@ -757,13 +798,14 @@ function updatePlay(dt, t) {
   if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1;
   if (keys.ArrowLeft) G.yaw += dt * 2; if (keys.ArrowRight) G.yaw -= dt * 2;
   const len = Math.hypot(mx, my); if (len > 1) { mx /= len; my /= len; }
-  const speed = 2.7;
+  const speed = 2.7 * V4.speedMul(Math.hypot(mx, my) > 0.1, dt);
   const fx = -Math.sin(G.yaw), fz = -Math.cos(G.yaw), rx = Math.cos(G.yaw), rz = -Math.sin(G.yaw);
   G.pos.x += (fx * my + rx * mx) * speed * dt; G.pos.z += (fz * my + rz * mx) * speed * dt;
   collide(G.pos, 0.33);
+  if (G.mode === 'outside') { OUTC.update(dt, t, mx, my); return; }
   updateZones(dt, t);
   const moving = Math.hypot(mx, my) > 0.1;
-  if (moving) { G.bob += dt * 9; G.stepT -= dt; if (G.stepT <= 0) { audio.step(); G.stepT = 0.48; } }
+  if (moving) { const run = V4.sprintT > 0 && !V4.tired && speed > 3; G.bob += dt * (run ? 12 : V4.crouch ? 6 : 9); G.stepT -= dt * (run ? 1.5 : V4.crouch ? 0.6 : 1); if (G.stepT <= 0) { audio.step(); G.stepT = 0.48; } }
   // interaction target
   G.target = null; let best = 1e9;
   const vx = -Math.sin(G.yaw), vz = -Math.cos(G.yaw);
@@ -790,7 +832,7 @@ function updateZones(dt, t) {
     Z.zone = z;
     if (z >= 0) {
       setActive(z); const R = Z.rooms[z];
-      if (!Z.doorSlamDone[z] && !roomDone(z)) { Z.doorSlamDone[z] = 1; setTimeout(() => { const d = H.doors[z]; if (Z.zone === z && d) { d.slam = 1.4; audio.slam(d.x, 1.5, d.z); G.shake = 0.35; toast('🚪 धड़ाम! पीछे दरवाज़ा बंद हो गया…', 2.2); } }, 1800); }
+      if (!Z.doorSlamDone[z] && !roomDone(z)) { Z.doorSlamDone[z] = 1; setTimeout(() => { const d = H.doors[z]; if (Z.zone === z && d) { d.slam = 1.4; audio.slam(d.x, 1.5, d.z); G.shake = 0.35; V4.vib(70); toast('🚪 धड़ाम! पीछे दरवाज़ा बंद हो गया…', 2.2); } }, 1800); }
       toast(`${R.def.name}: ${R.def.sub}` + (roomDone(z) ? ' ✓' : ''), 2.4);
       if (z === 4) setTimeout(() => audio.gavel(), 500);
       if (z === 5 && G.mode !== 'daily') setTimeout(() => toast('वेदी के पास जाएँ… अंतिम श्राप इंतज़ार कर रहा है', 3.5), 2200);
@@ -828,16 +870,17 @@ function updateGhost(dt, t) {
   o.userData.update(t);
   const inHall = Z.zone === -1, hide = hidden(), torch = G.inv.active === 'torch';
   const dx = G.pos.x - gh.x, dz = G.pos.z - gh.z, d = Math.hypot(dx, dz);
-  const facing = gh.dir; const sees = inHall && !hide && d < 6.5 && (d < 2.2 || (dx * facing > 0 && Math.abs(dz) < 3.6));
+  const facing = gh.dir; const sees = inHall && !hide && d < 6.5 * V4.sightMul() && (d < 2.2 * V4.sightMul() || (dx * facing > 0 && Math.abs(dz) < 3.6));
   gh.cool = Math.max(0, gh.cool - dt);
   if (sees && torch && gh.cool <= 0) { gh.dir = -Math.sign(dx || 1); gh.chase = 0; gh.cool = 3; toast('🔥 मशाल की रोशनी से छाया पीछे हट गई!', 2); audio.whisper3d(gh.x, 1.6, gh.z, 0.6); }
   else if (sees && !torch && gh.cool <= 0) { if (!gh.chase) { audio.whisper3d(gh.x, 1.6, gh.z, 0.8); toast('👁 छाया ने आपको देख लिया! आले में छिपें या मशाल जलाएँ', 2.6); } gh.chase = 3; }
+  if (gh.chase > 0.5 && hide) V4.event('hidefromghost');
   if (gh.chase > 0 && (!inHall || hide)) gh.chase -= dt * 2; else if (gh.chase > 0) gh.chase -= dt * 0.3;
   let sp = gh.speed;
   if (gh.chase > 0 && inHall && !hide) {
     sp = 1.9; const k = Math.min(1, sp * dt / (d || 1)); gh.x += dx * k; gh.z += dz * k; gh.dir = Math.sign(dx || 1);
     G.oil = Math.max(0, G.oil - dt * 7); G.spiritRush = 0.3;
-    if (d < 1.0) { G.oil = Math.max(0, G.oil - 30); G.shake = 0.6; audio.scream(); gh.x = G.pos.x > 0 ? -20 : 20; gh.z = 0; gh.chase = 0; gh.cool = 6; toast('😱 छाया आपसे टकराई! तेल −30', 2.4); if (G.oil <= 0) caught(); }
+    if (d < 1.0) { G.oil = Math.max(0, G.oil - 30); G.shake = 0.6; audio.scream(); V4.vib([60, 30, 120]); gh.x = G.pos.x > 0 ? -20 : 20; gh.z = 0; gh.chase = 0; gh.cool = 6; toast('😱 छाया आपसे टकराई! तेल −30', 2.4); if (G.oil <= 0) caught(); }
   } else {
     gh.z += (0 - gh.z) * Math.min(1, dt * 0.8);
     if (gh.wait > 0) gh.wait -= dt; else { gh.x += gh.dir * sp * dt; if (Math.abs(gh.x) > 21) { gh.x = Math.sign(gh.x) * 21; gh.dir *= -1; gh.wait = 2.5; } }
@@ -857,7 +900,7 @@ function updateScares(dt, t) {
     const p = G.pos.clone().addScaledVector(fwd, 2.5); p.x += (Math.random() - 0.5) * 1.5; p.y = 2.4;
     const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.05), new THREE.MeshStandardMaterial({ color: 0x5a1a12, roughness: 0.8 }));
     b.position.copy(p); b.castShadow = true; scene.add(b); fallBooks.push({ m: b, v: 0, r: new THREE.Vector3(Math.random() * 6, Math.random() * 6, Math.random() * 6), life: 6, landed: false });
-    audio.bookFall(p.x, 1.2, p.z); R.flickers.forEach(f => { f.dip = 1.2; });
+    audio.bookFall(p.x, 1.2, p.z); R.flickers.forEach(f => { f.dip = 1.2; }); V4.vib(40);
   }
   for (let i = fallBooks.length - 1; i >= 0; i--) {
     const f = fallBooks[i]; f.life -= dt;
@@ -867,6 +910,7 @@ function updateScares(dt, t) {
 }
 function updateSpirit(dt, t) {
   const R = G.room; if (!R) return;
+  if (G.mode === 'outside' && G.state !== 'caught') { OUTC.spirit(dt, t); return; }
   const boss = R.idx === 5;
   const show = (boss || G.oil < 100) && Z.zone === R.idx && !G.ending;
   if (!show && G.state !== 'caught') { spirit.visible = false; spirit.position.set(G.pos.x, 0, G.pos.z + 12); return; }
@@ -960,11 +1004,11 @@ function updateCamera(dt, t) {
     camera.position.set(-19 + Math.sin(G.menuDrift * 0.1) * 2.5, 1.7, Math.sin(G.menuDrift * 0.15) * 0.8);
     camera.rotation.set(0.05 + Math.sin(G.menuDrift * 0.2) * 0.03, -Math.PI / 2 + Math.sin(G.menuDrift * 0.12) * 0.25, 0, 'YXZ');
     lantern.visible = false;
-  } else if (G.state === 'ending') { runEnding(dt, t);
+  } else if (G.state === 'ending') { if (G.ending && G.ending.out) OUTC.ending(dt, t); else runEnding(dt, t);
   } else {
     const bobY = Math.sin(G.bob) * 0.035, bobX = Math.cos(G.bob * 0.5) * 0.02;
     const sh = G.shake > 0 ? (Math.random() - 0.5) * G.shake * 0.25 : 0; G.shake = Math.max(0, G.shake - dt);
-    camera.position.set(G.pos.x + bobX + sh, 1.6 + bobY + sh, G.pos.z);
+    camera.position.set(G.pos.x + bobX + sh, V4.eye + bobY + sh, G.pos.z);
     camera.rotation.set(G.pitch, G.yaw, 0, 'YXZ');
     const act = G.inv.active, vis = G.state !== 'caught';
     lantern.visible = vis && act === 'lantern'; handTorch.visible = vis && act === 'torch'; handCandle.visible = vis && act === 'candle';
@@ -993,7 +1037,7 @@ function updateCamera(dt, t) {
   lanternLight.distance = src === 'torch' && G.state !== 'caught' ? 14 : src === 'candle' && G.state !== 'caught' ? 9.5 : 3.5 + 9.5 * k;
   lantern.userData.fl.scale.set(0.035 * (0.4 + k), 0.07 * (0.4 + k) * fl, 1);
   lantern.userData.glassM.emissiveIntensity = 0.3 + 1.5 * k;
-  scene.fog.density = 0.03 + 0.065 * (1 - Math.max(bright, 0));
+  scene.fog.density = G.mode === 'outside' && OUTC.O ? (0.016 + 0.018 * (1 - Math.max(bright, 0))) * (1 - 0.7 * OUTC.O.dawn) : 0.03 + 0.065 * (1 - Math.max(bright, 0));
   postMat.uniforms.uVig.value = 0.3 + 0.65 * (1 - k);
   postMat.uniforms.uRed.value = G.state === 'caught' ? 1 : Math.max(0, (0.5 - k)) * 1.2;
   if (R && G.winT > 0 && !G.ending) { G.winT += dt; R.group.children.forEach(o => { if (o.isHemisphereLight) { o.intensity = Math.min(2.5, 0.35 + G.winT * 0.6); o.color.setHex(0xffd8a0); } }); spirit.visible = G.winT < 1.2; spirit.position.y += dt * 1.5; scene.fog.density = Math.max(0.01, 0.08 - G.winT * 0.03); }
@@ -1014,11 +1058,131 @@ function runEnding(dt, t) {
   if (k > 13.5 && !E.done) { E.done = true; renderer.toneMappingExposure = 1.45; $('cine').classList.add('hidden'); G.state = 'win'; show('win'); }
 }
 on('cineSkip', () => { if (G.ending) G.ending.t = 13.4; });
+// ================= v4: outside world controller (lazy chunk) =================
+const OUT_LINES = ['फाटक के पार ठंडी हवा का झोंका आया…', 'पीछे हवेली की खिड़की की रोशनी बुझ गई।', 'खेतों के ऊपर आसमान गुलाबी होने लगा।', 'सड़क के पत्थर पर लिखा था: पानीपत 12 कि.मी.', 'भोर हो गई। आप आज़ाद हैं — और HSSC के लिए तैयार!'];
+const OUTC = {
+  O: null, P: null, cur: null, scareT: 30, spos: new THREE.Vector3(),
+  api() {
+    const O = this.O; if (!O) return null; const oz = this.mod.OZ; const me = this;
+    return {
+      objective() { if (O.solved < 4) { const sh = O.shrines[O.solved]; return { text: `पहेली ${O.solved + 1}/4: ${sh.def.n}`, pos: sh.wpos }; } return { text: 'खुले फाटक से सड़क तक — भोर की ओर', pos: new THREE.Vector3(0, 1, oz + 70) }; },
+      mapRects() { const z = G.pos.z - oz; return [
+        { k: 'room', x0: -15, x1: 15, z0: oz - 20, z1: oz + 16, name: 'हवेली का आँगन', cur: z < 16, cx: 0, cz: oz - 14 },
+        { k: 'cor', x0: -3.4, x1: 3.4, z0: oz + 16, z1: oz + 74, name: 'गाँव की गली', cur: z >= 16 && z < 74, cx: 0, cz: oz + 40 },
+        { k: 'room', x0: -40, x1: 40, z0: oz + 74.5, z1: oz + 81.5, name: 'खुली सड़क (भोर)', cur: z >= 74, cx: 0, cz: oz + 78, fill: 'rgba(255,170,90,0.25)' }]; },
+      mapMarks() { return O.shrines.map((sh, k) => ({ x: sh.wpos.x, z: sh.wpos.z, c: sh.solved ? '#60e080' : k === O.solved ? '#ffd24a' : '#8a7a6a', n: (sh.solved ? '✓ ' : '') + sh.def.n })); },
+      mapBounds() { return { x0: -18, x1: 18, z0: oz - 21, z1: oz + 82 }; },
+      mapInfo() { return `🔥 दीये ${O.solved}/4 · ${O.solved < 4 ? 'अगली पहेली: ' + O.shrines[O.solved].def.n : 'फाटक खुला — सड़क की ओर'}`; }
+    }; void me;
+  },
+  async load() {
+    if (this.O) return this.O;
+    if (!this.P) this.P = (async () => { const m = await import('./outside.js'); const O = await m.buildOutside({ scene, quality, getBank }); await O.loadPool(); this.mod = m; this.O = O; return O; })();
+    return this.P;
+  },
+  async go(fromBoss) {
+    audio.init(); applyAudio(); hideAll();
+    await fade(1, fromBoss ? 'श्राप कमज़ोर हुआ… वेदी के पीछे एक पुरानी सुरंग खुल गई। पर हवेली अब भी आपको जाने नहीं देगी…' : 'हवेली का आँगन… चाँदनी रात');
+    $('cine').classList.add('hidden'); G.ending = null; G.winT = 0;
+    try { await ensureHub(); } catch (e) { /* */ }
+    let O; try { O = await this.load(); } catch (e) { console.info('outside failed', e); SDK.warn(); toast('बाहर का दृश्य लोड नहीं हुआ'); await fade(0); toMenu(); return; }
+    if (Z.hub) Z.hub.group.visible = false; Z.rooms.forEach(R => { if (R) R.group.visible = false; }); if (Z.ghost) Z.ghost.obj.visible = false;
+    O.root.visible = true; G.mode = 'outside'; Z.zone = 9;
+    if (!G.room) { try { await ensureRoom(5); G.room = Z.rooms[5]; G.roomIdx = 5; } catch (e) { /* */ } }
+    scene.fog.color.setHex(0x0a1020); camera.far = 230; camera.updateProjectionMatrix(); renderer.toneMappingExposure = 1.45;
+    O.solved = Math.min(4, save.out | 0); O.shrines.forEach((sh, k) => { sh.solved = k < O.solved; });
+    if (O.solved >= 4 && O.gateOpen === 0) { O.gateOpen = 0.999; O.gateCol.disabled = true; }
+    const I = G.inv; I.keys = save.inv.keys | 0; I.torch = save.inv.torch | 0; I.candle = save.inv.candle | 0; I.active = 'lantern';
+    G.oil = 100; G.streak = G.streak || 0; G.gauntlet = null; G.pops = [];
+    this.respawn(true); renderer.shadowMap.needsUpdate = true;
+    audio.outdoor(true); enterPlay(); await fade(0);
+    toast(O.solved >= 4 ? 'फाटक खुला है — सड़क की ओर चलें!' : 'हवेली का आँगन। फाटक पर 4 दीये बुझे हैं… हर पहेली एक दीया जलाएगी', 4);
+  },
+  respawn(first) {
+    const O = this.O; if (!O) return; G.pos.copy(O.spawn); G.yaw = O.spawnYaw; G.pitch = 0;
+    if (!first && O.solved > 0) { const sh = O.shrines[Math.min(O.solved, 3)]; G.pos.set(sh.wpos.x, 1.6, sh.wpos.z - 3.5); G.yaw = Math.PI; }
+    spirit.position.set(G.pos.x, 0, G.pos.z - 14);
+  },
+  leave() {
+    const O = this.O; if (O) O.root.visible = false; audio.outdoor(false);
+    if (Z.hub) Z.hub.group.visible = true; G.mode = 'story'; Z.zone = -1; Z.active = -1;
+    scene.fog.color.setHex(0x050302); camera.far = 60; camera.updateProjectionMatrix(); renderer.toneMappingExposure = 1.45;
+    if (G.room) { const i = G.room.idx; G.room = null; setActive(i); }
+  },
+  update(dt, t, mx, my) {
+    const O = this.O; if (!O) return;
+    G.target = null; const sh = O.shrines[O.solved];
+    if (sh && !sh.solved) { const dx = sh.wpos.x - G.pos.x, dz = sh.wpos.z - G.pos.z, d = Math.hypot(dx, dz); const vx = -Math.sin(G.yaw), vz = -Math.cos(G.yaw); if (d < 2.6 && ((dx * vx + dz * vz) / (d || 1) > 0.35 || d < 1.2)) G.target = { shrine: sh }; }
+    if (!G.target && O.solved < 4) { // a later shrine: tell the player the order
+      O.shrines.forEach((s2, k) => { if (k > O.solved && Math.hypot(s2.wpos.x - G.pos.x, s2.wpos.z - G.pos.z) < 2.2 && !this._told) { this._told = 1; toast(`🕯 पहले "${O.shrines[O.solved].def.n}" की पहेली हल करें`, 2.5); setTimeout(() => { this._told = 0; }, 4000); } });
+    }
+    const act = $('act'); act.classList.toggle('hidden', !G.target); if (G.target) act.textContent = `🧩 पहेली: ${G.target.shrine.def.n}`;
+    // reaching the open road after the gate = true ending
+    if (O.gateOpen > 0 && G.pos.z > this.mod.OZ + 64) this.startEnding();
+    // scripted scares: a shadow among the trees, the bell rings by itself
+    this.scareT -= dt;
+    if (this.scareT <= 0) {
+      this.scareT = 28 + Math.random() * 30; const fwd = new THREE.Vector3(-Math.sin(G.yaw), 0, -Math.cos(G.yaw));
+      const side = Math.random() < 0.5 ? -1 : 1; this.flash = 1.6; this.spos.set(G.pos.x + fwd.x * 13 + fwd.z * side * 5, 0, G.pos.z + fwd.z * 13 - fwd.x * side * 5);
+      audio.whisper3d(this.spos.x, 1.6, this.spos.z, 0.7); V4.vib([30, 40, 30]); G.shake = 0.15;
+      if (Math.random() < 0.4) setTimeout(() => audio.bell(), 900);
+    }
+    audio.setListener(G.pos.x, 1.6, G.pos.z, G.yaw);
+  },
+  spirit(dt, t) {
+    spirit.userData.update(t);
+    if (this.flash > 0) { this.flash -= dt; spirit.visible = this.flash > 0 && this.flash < 1.4; spirit.position.set(this.spos.x, 0.1, this.spos.z); spirit.lookAt(G.pos.x, 0.1, G.pos.z); return; }
+    // otherwise it lurks behind you when the lantern runs low
+    const want = 3 + 11 * (G.oil / 100); const show = G.oil < 70 && G.state === 'play';
+    if (!show) { spirit.visible = false; spirit.position.set(G.pos.x + Math.sin(G.yaw) * 14, 0, G.pos.z + Math.cos(G.yaw) * 14); return; }
+    spirit.visible = true; const dx = spirit.position.x - G.pos.x, dz = spirit.position.z - G.pos.z, d = Math.hypot(dx, dz) || 1;
+    const sp = G.spiritRush > 0 ? 5 : 0.8; if (d > want) { const st = Math.min(d - want, sp * dt); spirit.position.x -= dx / d * st; spirit.position.z -= dz / d * st; }
+    spirit.position.y = 0.1 + Math.sin(t * 1.3) * 0.08; spirit.lookAt(G.pos.x, spirit.position.y, G.pos.z); G.spiritRush = Math.max(0, G.spiritRush - dt);
+  },
+  open(sh) {
+    const O = this.O; if (!sh.q) sh.q = O.pickQ(sh.i); if (!sh.q) { toast('प्रश्न लोड नहीं हुए'); return; }
+    this.cur = sh; const r = this.mod.riddleFor(sh.q, sh.def); sh.r = r;
+    $('rdTitle').textContent = `🧩 पहेली ${sh.i + 1}/4 — ${sh.def.n}`;
+    $('rdText').innerHTML = r.lines.map((l, k) => `<p${k === 0 ? ' class="menu-hint"' : ''}>${escapeHTML(l)}</p>`).join('') + '<p class="menu-hint">पहेली से उत्तर सोचें, फिर असली HSSC प्रश्न में सही विकल्प चुनें।</p>';
+    G.state = 'riddle'; exitPointer(); show('riddle'); audio.whisper(0.25);
+  },
+  ask() { const sh = this.cur; if (!sh) return; hideAll(); G.state = 'play'; openQuestion(sh.q, { outside: true, sh }, { count: sh.r.hint }); $('qroom').textContent = `🧩 ${sh.def.n}`; },
+  answered(lock, ok) {
+    const O = this.O, sh = lock.sh;
+    if (!ok) { sh.q = null; toast('✖ पहेली अधूरी… अगली बार नई पहेली मिलेगी', 2.4); return; }
+    sh.solved = true; O.solved = Math.min(4, O.solved + 1); save.out = O.solved; persist(true); audio.unlock(); audio.ignite && audio.ignite(); V4.event('riddle');
+    if (O.solved >= 4) { O.gateOpen = 0.0001; O.gateCol.disabled = true; setTimeout(() => { audio.bigCreak(); G.shake = 0.3; V4.vib([50, 50, 120]); }, 400); toast('🔥 चारों दीये जल उठे! फाटक खुल रहा है — सड़क की ओर भागें, भोर होने वाली है!', 4); }
+    else toast(`🔥 दीया जला (${O.solved}/4)! अगली पहेली: ${O.shrines[O.solved].def.n}`, 3);
+  },
+  startEnding() {
+    if (G.state !== 'play') return; const O = this.O;
+    save.esc = true; save.won = true; if (G.score > save.best) save.best = G.score; SDK.sendScore(save.best); V4.event('escape');
+    const rank = V4.recordRun(); G.runT = 0; save.stats.runCaught = 0; save.out = 0; persist(true);
+    G.state = 'ending'; G.ending = { t: 0, out: true, from: G.pos.clone(), yaw: G.yaw, rank }; exitPointer();
+    hideAll(); $('hud').classList.add('hidden'); $('cine').classList.remove('hidden'); audio.win(); void O;
+  },
+  ending(dt, t) {
+    const E = G.ending, O = this.O; E.t += dt; const k = E.t;
+    lantern.visible = false; handTorch.visible = false; handCandle.visible = false; spirit.visible = false;
+    O.dawn = Math.min(1, k / 9); renderer.toneMappingExposure = 1.45 - O.dawn * 0.35;
+    const z = E.from.z + Math.min(k, 8) * 1.2; camera.position.set(E.from.x * (1 - Math.min(1, k / 4)), 1.6 + Math.sin(k * 6) * 0.02 * (k < 8 ? 1 : 0), Math.min(z, this.mod.OZ + 75));
+    camera.rotation.set(0.02 + O.dawn * 0.08, Math.PI + Math.sin(k * 0.25) * 0.15, 0, 'YXZ');
+    const li = Math.min(OUT_LINES.length - 1, Math.floor(k / 2.6)); if ($('cineText').dataset.i !== 'o' + li) { $('cineText').dataset.i = 'o' + li; $('cineText').textContent = OUT_LINES[li]; $('cineText').classList.remove('in'); void $('cineText').offsetWidth; $('cineText').classList.add('in'); }
+    if (k > 13.5 && !E.done) {
+      E.done = true; $('cine').classList.add('hidden'); G.state = 'win';
+      $('winTitle').textContent = '🌅 भोर हो गई… आप आज़ाद हैं!';
+      $('winText').innerHTML = `हवेली का फाटक पीछे छूट गया। खेतों के पार सूरज उग आया।<br>अंतिम अंक: <b>${G.score}</b>` + (E.rank ? `<br>📊 इस डिवाइस के रिकॉर्ड में स्थान: <b>#${E.rank}</b>` : '') + `<br><br>📖 डायरी में अपने गलत उत्तर दोहराएँ — परीक्षा में यही काम आएँगे।`;
+      show('win');
+    }
+  }
+};
+on('cineSkip', () => { if (G.ending && G.ending.out) G.ending.t = Math.max(G.ending.t, 13.4); });
+let V4 = null;
 // ================= loop =================
 let firstFrame = false;
 function frame() {
   requestAnimationFrame(frame);
-  const dt = Math.min(window.__dtMax || 0.05, clock.getDelta());
+  const rawDt = clock.getDelta(); const dt = Math.min(window.__dtMax || 0.05, rawDt);
   if (G.paused) return;
   const t = clock.elapsedTime;
   if (G.state === 'play' && G.room && Z.hub) { updatePlay(dt, t); burnLights(dt); }
@@ -1028,12 +1192,14 @@ function frame() {
   }
   if (G.state === 'caught') G.caughtT += dt;
   if (Z.hub) { animateRoom(dt, t); if (G.room) updateSpirit(dt, t); if (G.state !== 'play' && Z.ghost && G.state !== 'menu') Z.ghost.obj.userData.update(t); }
+  if (G.mode === 'outside' && OUTC.O) { OUTC.O.update(dt, t); audio.ambTick(dt); }
+  V4.frame(dt, t, rawDt);
   updateCamera(dt, t);
   audio.update(dt, G.oil, ['play', 'question', 'feedback'].includes(G.state));
-  audio.setDroneTension && audio.ctx && audio.setDroneTension(1 - G.oil / 100);
+  audio.ctx && audio.setDroneTensionV4(1 - G.oil / 100);
   postMat.uniforms.uTime.value = t;
-  renderer.autoClear = true; renderer.render(scene, camera);
-  renderer.autoClear = false; renderer.render(postScene, postCam);
+  renderer.autoClear = true; renderer.render(scene, camera); G.ri = renderer.info.render.calls; G.rt = renderer.info.render.triangles;
+  if (G.post !== false) { renderer.autoClear = false; renderer.render(postScene, postCam); }
   if (!firstFrame) { firstFrame = true; SDK.firstFrameReady(); }
   if (G.state === 'play') updateHUDThrottled(t);
 }
@@ -1047,6 +1213,7 @@ window.addEventListener('resize', onResize); window.addEventListener('orientatio
 
 // ================= boot =================
 (async function boot() {
+  V4 = initV4({ G, Z, $, renderer, camera, scene, audio, toast, show, hideAll, exitPointer, keys, move, isMobile, isTouch, HALL, PLACES, ROOMS, PAGES, persist, getSave: () => save, quality, applyQuality, onResize, getBank, escapeHTML, tagHTML, popcount, bossOpen, outside: () => (G.mode === 'outside' ? OUTC.api() : null) });
   applyQuality(); onResize();
   requestAnimationFrame(frame); // first (black) frame -> firstFrameReady
   const fontP = document.fonts ? Promise.race([document.fonts.load(`700 40px ${FONT}`), new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
@@ -1058,5 +1225,5 @@ window.addEventListener('resize', onResize); window.addEventListener('orientatio
   // background: build the first room behind the menu (lazy, non-blocking)
   await fontP;
   try { await ensureHub(); } catch (e) { console.info('hub build failed', e); SDK.warn(); }
-  window.__game = G; window.__dbg = { persist, renderer, scene, startStory, startDaily, openLock, spirit, camera, setLight, collectItem, Z, save: () => save, ensureRoom, setActive, usePuzzle, readPage, bossOpen, respawnTo }; // hooks for automated tests
+  window.__game = G; window.__dbg = { OUTC, V4, persist, renderer, scene, startStory, startDaily, openLock, spirit, camera, setLight, collectItem, Z, save: () => save, ensureRoom, setActive, usePuzzle, readPage, bossOpen, respawnTo }; // hooks for automated tests
 })();

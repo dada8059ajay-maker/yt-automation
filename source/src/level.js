@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { shelfRows, pbr, box, textTex, glowTex, flameTex, smokeTex, ROOMS, ROOM_W, ROOM_L, COR_L, COR_W } from './world.js';
 import { place, instanced, findNode, loadModel, blob, decal, cobweb, crackTex, dustTex, dustMotes, lightShaft, framedPicture } from './models.js';
-import { labelSprite } from './items.js';
+import { labelSprite, wallLabel } from './items.js';
 
 export const HALL = { x0: -24, x1: 24, z0: -4, z1: 4, h: 5.2 };
 // room idx -> where its corridor meets the hall. N rooms extend to -z, S rooms (rotated 180°) to +z.
@@ -108,7 +108,7 @@ export async function buildHub(quality) {
       const cm = new THREE.MeshStandardMaterial({ color: 0x3a0c0c, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
       for (const sx of [-1, 1]) { const c = mesh(new THREE.PlaneGeometry(0.5, 2.5, 1, 6), cm, ax + sx * 0.7, 1.3, wz + side * 0.05, G, false); c.rotation.y = side < 0 ? 0 : Math.PI; }
       H.hides.push({ minX: ax - 0.9, maxX: ax + 0.9, minZ: Math.min(wz + side * 0.25, wz + side * 1.3), maxZ: Math.max(wz + side * 0.25, wz + side * 1.3) });
-      const hl = labelSprite(['छिपने की जगह'], '#b0a0ff', 0.7, { w: 512, h: 120, size: 58 }); hl.position.set(ax, 2.85, wz - side * 0.2); hl.material.opacity = 0.6; G.add(hl);
+      const hl = wallLabel(['छिपने की जगह'], '#b0a0ff', 0.7, { w: 512, h: 120, size: 58, ry: side < 0 ? 0 : Math.PI }); hl.position.set(ax, 2.85, wz - side * 0.03); hl.material.opacity = 0.6; G.add(hl);
     }
   }
   // end walls
@@ -123,7 +123,7 @@ export async function buildHub(quality) {
   // lights: 3 hanging lanterns (one casts shadows) + hemisphere
   const addL = (x, z, color, inten, dist, shadow) => {
     const L = new THREE.PointLight(color, inten, dist, 2); L.position.set(x, 3.3, z);
-    if (shadow && quality !== 'low') { L.castShadow = true; L.shadow.mapSize.set(quality === 'high' ? 512 : 256, quality === 'high' ? 512 : 256); L.shadow.bias = -0.004; L.shadow.radius = 3; L.shadow.camera.near = 0.2; L.shadow.camera.far = dist; }
+    if (shadow && quality === 'high') { L.castShadow = true; L.shadow.mapSize.set(quality === 'high' ? 512 : 256, quality === 'high' ? 512 : 256); L.shadow.bias = -0.004; L.shadow.radius = 3; L.shadow.camera.near = 0.2; L.shadow.camera.far = dist; }
     G.add(L); H.lights.push(L); H.flickers.push({ light: L, base: inten, seed: Math.random() * 100 }); return L;
   };
   addL(-12, 0, 0xffa050, 26, 13, false); addL(0, 0, 0xffb060, 34, 15, true); addL(12, 0, 0xff9a40, 26, 13, false);
@@ -158,16 +158,16 @@ export async function buildHub(quality) {
   await place('wooden_crate_01', G, 21.6, 0, 3.2, 0.3, 1.3);
   // decals & cobwebs
   for (const [x, z, ry] of [[x0 + 0.02, z0 + 0.02, 0], [x1 - 0.02, z0 + 0.02, -Math.PI / 2], [x0 + 0.02, z1 - 0.02, Math.PI / 2], [x1 - 0.02, z1 - 0.02, Math.PI]]) cobweb(G, x, h - 0.02, z, ry, 1.6);
-  for (let i = 0; i < 8; i++) { const side = i % 2 ? 1 : -1; decal(G, crackTex(), -20 + i * 5.5, 0.8 + Math.random() * 3, (side < 0 ? z0 : z1) - side * 0.005, 0, side < 0 ? 0 : Math.PI, 1.4, 1.4, 0.7); }
-  for (let i = 0; i < 7; i++) decal(G, dustTex(), -21 + i * 7, 0.006, (Math.random() - 0.5) * 4, -Math.PI / 2, 0, 3.5, 3.5, 0.9);
+  for (let i = 0; i < 8; i++) { const side = i % 2 ? 1 : -1; decal(G, crackTex(), -20 + i * 5.5, 0.8 + Math.random() * 3, (side < 0 ? z0 : z1) - side * 0.012, 0, side < 0 ? 0 : Math.PI, 1.4, 1.4, 0.7); }
+  for (let i = 0; i < 7; i++) decal(G, dustTex(), -21 + i * 7, 0.01, (Math.random() - 0.5) * 4, -Math.PI / 2, 0, 3.5, 3.5, 0.9);
   // low fog
   const fogM = new THREE.SpriteMaterial({ map: smokeTex(), color: 0x6a6070, transparent: true, opacity: 0.16, depthWrite: false });
-  const fogs = []; for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(fogM); s.scale.set(4, 2, 1); s.position.set(-22 + i * 3, 0.4, (Math.random() - 0.5) * 5); s.userData.ph = Math.random() * 6; s.userData.fx = 1; G.add(s); fogs.push(s); }
+  const fogs = []; for (let i = 0; i < (quality === 'high' ? 16 : 8); i++) { const s = new THREE.Sprite(fogM); s.scale.set(quality === 'high' ? 4 : 6.5, 2, 1); s.position.set(-22 + i * (quality === 'high' ? 3 : 6), 0.4, (Math.random() - 0.5) * 5); s.userData.ph = Math.random() * 6; s.userData.fx = 1; G.add(s); fogs.push(s); }
   H.updaters.push((dt, t) => fogs.forEach(s => { s.position.x += Math.sin(t * 0.15 + s.userData.ph) * dt * 0.1; s.material.rotation = t * 0.03; }));
   // hub doors (auto-swinging wooden double doors) + the iron gate to the cellar
   for (let i = 0; i < 6; i++) H.doors.push(await makeDoor(H, i, woodM, metalM, col));
   // title sign
-  const title = labelSprite(['अंधेरी लाइब्रेरी', 'मुख्य हॉल'], '#ffcf80', 2.2, { w: 900, h: 240, size: 80 }); title.position.set(x0 + 0.4, 3.6, 0); G.add(title);
+  const title = wallLabel(['अंधेरी लाइब्रेरी', 'मुख्य हॉल'], '#ffcf80', 2.2, { w: 900, h: 240, size: 80, ry: Math.PI / 2 }); title.position.set(x0 + 0.03, 3.6, 0); G.add(title);
   // lore pages lying in the hall
   H.pages.push(makePage(0, G, -20.2, 1.03, 0.25)); // near spawn, on nothing -> lift onto a lectern
   mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.95, 8), woodM, -20.2, 0.47, 0.25, G); col(-20.45, -19.95, 0.0, 0.5);
@@ -209,6 +209,6 @@ async function makeDoor(H, idx, woodM, metalM, col) {
   }
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.72), new THREE.MeshBasicMaterial({ map: textTex([R.name, R.sub], 1024, 300, { bg: '#1a120b', border: '#6b4a22', color: '#f0d9a0', glow: R.accent, size: 92 }), toneMapped: false }));
   sign.position.set(p.x, 3.75, wz - p.s * 0.18); sign.rotation.y = p.s < 0 ? 0 : Math.PI; sign.material.color.setScalar(0.8); G.add(sign);
-  const tick = labelSprite(['✓ पूरा'], '#60ff80', 0.8, { w: 400, h: 120, size: 70 }); tick.position.set(p.x + 1.7, 3.75, wz - p.s * 0.3); tick.visible = false; G.add(tick); d.tick = tick;
+  const tick = wallLabel(['✓ पूरा'], '#60ff80', 0.8, { w: 400, h: 120, size: 70, ry: p.s < 0 ? 0 : Math.PI }); tick.position.set(p.x + 1.7, 3.75, wz - p.s * 0.03); tick.visible = false; G.add(tick); d.tick = tick;
   return d;
 }
