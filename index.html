@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#5a1626">
+<meta name="description" content="Beautiful Indian wedding invitations with one guest link and QR. No account, no tracking. English and Hindi.">
+<title>The Invitation Atelier · Wedding invitations, made yours</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235a1626'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23e2c27d' font-family='Georgia'%3E%E2%9D%96%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="fonts/CormorantGaramond-500-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Manrope-normal-400-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=p1">
+<link rel="stylesheet" href="style.css?v=p1">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header id="topbar">
+  <a href="#" class="brand"><span class="brand-mark" aria-hidden="true">❖</span><span class="brand-text">The Invitation Atelier<small>WEDDING INVITATIONS · MADE FOR YOUR PEOPLE</small></span></a>
+  <nav class="stepper" aria-label="Steps">
+    <button id="home"><b>1</b><span>Design</span></button>
+    <button id="edit"><b>2</b><span>Details</span></button>
+    <button id="review"><b>3</b><span>Preview &amp; share</span></button>
+  </nav>
+  <button id="motion-toggle" class="motion-icon" aria-label="Pause motion" title="Pause motion"><svg class="ic" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
+</header>
+<div id="progress" aria-hidden="true"><span></span></div>
+<main id="app"></main>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-label="Invitation preview" hidden>
+  <div class="sheet-bar"><span>Live preview</span><button id="sheet-close" class="btn ghost small">Close ×</button></div>
+  <div id="sheet-body" class="sheet-body"></div>
+</div>
+<footer>
+  <div class="foot-brand">❖ The Invitation Atelier</div>
+  <p>Made without an account. No guest list, payment tracking or shared database.</p>
+  <button id="credits" class="linkish">Art credits &amp; privacy</button>
+  <p class="foot-credit">Ganesha sculpture by Doron Altaratz, <a href="https://sketchfab.com/3d-models/ganesha-original-painted-clay-sculpture-160a13e837f24582a51117045ae661b1" target="_blank" rel="noreferrer">Original Painted Clay Sculpture</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, adapted.</p>
+</footer>
+<dialog id="info"><button id="close-info" aria-label="Close">×</button><h2>Your invitation, your choice.</h2><p>Your draft stays in this browser when storage is available. A generated guest link carries the invitation details in the link itself. Anyone who receives that link or its QR can read and forward those details. It is not a private vault. Do not include sensitive information. Editing your draft does not update links you already sent. Create and send a new link after a change.</p><p>No analytics, guest tracking or server database is used by this app. The hosting provider still handles normal web requests. Clear your local draft using the button in Your details.</p><p>Ganesha sculpture by Doron Altaratz, <a href="https://sketchfab.com/3d-models/ganesha-original-painted-clay-sculpture-160a13e837f24582a51117045ae661b1" target="_blank" rel="noreferrer">Original Painted Clay Sculpture</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Scale, placement, lighting and surroundings adapted. Other ceremony settings and decorative graphics are original artwork.</p><p>QR generator by Kazuhiko Arase, MIT licensed. Payment section does not verify or confirm transfers.</p></dialog>
+<script src="vendor/qrcode.js"></script>
+<script src="app.js?v=p1"></script>
+</body>
+</html>
