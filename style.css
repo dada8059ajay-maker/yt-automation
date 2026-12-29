@@ -328,7 +328,7 @@ dialog p{font-size:13.5px}
 .ivory .eyebrow{letter-spacing:.38em;color:#7c6a4d;font-weight:600}.ivory .symbol{color:#b49a63;font-size:36px;line-height:.5}
 .ivory .invite-rule{width:60px}.ivory .main-date{font-weight:500;letter-spacing:.16em;text-transform:uppercase;font-size:15px}
 /* 5 Emerald Mughal Garden */
-.mughal{color:#f6ecd0;--top:64%;--art-pos:center 25%;--orn:#d6b25e66;--scrim:linear-gradient(#06201788,transparent 18%,#082a1f55 32%,#082a1fe6 50%,#061f17f7)}
+.mughal{color:#f6ecd0;--top:58%;--art-pos:center 25%;--orn:#d6b25e66;--scrim:linear-gradient(#06201788,transparent 18%,#082a1f55 32%,#082a1fe6 50%,#061f17f7)}
 .mughal .names{font:400 54px/1.05 var(--script);background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .1em}
 .mughal .names i{font-family:var(--serif);font-style:italic;font-size:.42em;-webkit-text-fill-color:#e9d39a}
 .mughal .eyebrow{color:#d9e7c2}.mughal .symbol{color:#d6b25e}
@@ -518,3 +518,8 @@ html{scroll-behavior:auto}
 .entrance-gates{display:none}
 .reveal{opacity:1;transform:none}
 }
+/* v3 gallery minis: keep names + date, place them inside the calm area */
+.mini.invite{padding-top:calc(16px + var(--top));padding-bottom:16px}
+.mini .main-time,.mini .main-venue,.mini .map-line{display:none}
+.mini.rajputana{--top:46%}.mini.mughal{--top:50%}.mini.mehfil{--top:28%}.mini.sufi{--top:34%}.mini.haldi{--top:8%}
+.mini .names{margin:6px 0}.mini .invite-rule{margin:6px auto}
