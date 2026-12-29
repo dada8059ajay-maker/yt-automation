@@ -19,6 +19,21 @@ const DEFS=`<svg class="mo-defs" width="0" height="0" aria-hidden="true" focusab
 <pattern id="moButi" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#b81f40"/><path d="M4.5 2.4l.8 1.3 1.3.8-1.3.8-.8 1.3-.8-1.3-1.3-.8 1.3-.8z" fill="#f2c96b"/><circle cx="0" cy="0" r=".7" fill="#f2c96b"/><circle cx="9" cy="9" r=".7" fill="#f2c96b"/></pattern>
 </defs></svg>`;
 
+/* per-template outfits: [sherwani top,bottom],[chunri top,bottom],[safa base,dot,dot2],[lehenga base,motif],sleeve,bride sleeve,shoes,sash */
+const PAL={rajputana:[['#fff6e2','#ecd29c'],['#f0587a','#c22a4c'],['#d52f45','#ffe1a8','#f7a23b'],['#b81f40','#f2c96b'],'#f4e1b6','#c3274a','#7d1b30','#9c2340'],
+mehfil:[['#f4ead2','#d9c79c'],['#3d5fc0','#1b2d6b'],['#c9a24a','#fff3c6','#1b2d6b'],['#23356f','#f1cf7a'],'#efe3c4','#2f4fa0','#1b2d6b','#2f4fa0'],
+haldi:[['#fff4c9','#f3d98a'],['#ffc13b','#f08a12'],['#e2531c','#ffe08a','#2f8f4e'],['#f4a316','#d9311e'],'#fbe9a8','#f39a12','#a5410f','#2f8f4e'],
+ivory:[['#fffaf0','#e9dfca'],['#f3e6d3','#d7bf98'],['#e9dcc3','#fffaf0','#b49a63'],['#e3d3b4','#b49a63'],'#f4ecdc','#dcc7a4','#8a7448','#b49a63'],
+mughal:[['#f6eccf','#e0cd98'],['#2a9468','#0f4a34'],['#c8a24a','#fff1c2','#0f4a34'],['#145e43','#e7c36f'],'#efe3c0','#1f7a55','#0f4a34','#1f7a55'],
+blush:[['#fff3f0','#f1d6d0'],['#f8b3c2','#e07a92'],['#f4b7c4','#fff','#c46a80'],['#f19bb0','#fff3d6'],'#f8e3de','#ec8fa5','#b85a70','#e07a92'],
+kerala:[['#fffaf0','#f0e6cc'],['#fff4dc','#e8cf8e'],['#e8c565','#fff8dc','#2f5d3a'],['#f6ecd0','#c99a2e'],'#fbf3df','#f2e3b8','#7a5a1a','#c99a2e'],
+sufi:[['#efe0c8','#d6c2a0'],['#a83270','#4a0f3a'],['#a83270','#f2cf86','#e7c9d8'],['#5c1546','#e3b65e'],'#eadbc0','#7a1f5c','#3a0d2e','#7a1f5c'],
+deco:[['#2e2e2e','#0f0f0f'],['#2a2a2a','#000000'],['#c9a24a','#111','#f6e3a8'],['#151515','#d9b867'],'#262626','#1b1b1b','#000','#c9a24a'],
+dusk:[['#f6efe3','#e3d6bd'],['#ff8f78','#e05a4a'],['#1f8a8a','#fff1d6','#ff8f78'],['#e8604f','#fff1d6'],'#f0e6d2','#f07562','#0f5f62','#1f8a8a']};
+const themeOf=el=>Object.keys(PAL).find(k=>el.classList.contains(k)||el.querySelector('.invite.'+k))||'rajputana';
+function themeDefs(k){if(D.getElementById('moIvory-'+k))return;const p=PAL[k],box=q('.mo-defs defs');if(!box)return;box.insertAdjacentHTML('beforeend',`<linearGradient id="moIvory-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0][0]}"/><stop offset="1" stop-color="${p[0][1]}"/></linearGradient><linearGradient id="moChunri-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[1][0]}"/><stop offset="1" stop-color="${p[1][1]}"/></linearGradient><pattern id="moBandhani-${k}" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="${p[2][0]}"/><circle cx="1.8" cy="1.8" r="1" fill="${p[2][1]}"/><circle cx="5.3" cy="5.3" r="1" fill="${p[2][1]}"/><circle cx="5.3" cy="1.8" r=".55" fill="${p[2][2]}"/></pattern><pattern id="moButi-${k}" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="${p[3][0]}"/><path d="M4.5 2.4l.8 1.3 1.3.8-1.3.8-.8 1.3-.8-1.3-1.3-.8 1.3-.8z" fill="${p[3][1]}"/><circle cx="0" cy="0" r=".7" fill="${p[3][1]}"/><circle cx="9" cy="9" r=".7" fill="${p[3][1]}"/></pattern>`)}
+const dress=(svg,k)=>{const p=PAL[k];return svg.replace(/url\(#mo(Ivory|Chunri|Bandhani|Buti)\)/g,`url(#mo$1-${k})`).replace(/#f4e1b6/g,p[4]).replace(/#c3274a/g,p[5]).replace(/#7d1b30/g,p[6]).replace(/#9c2340/g,p[7]).replace(/#8d1529/g,p[6])};
+
 /* marigold varmala around the neck */
 const mala=()=>{let s='';for(let i=0;i<=10;i++){const t=i/10,x=33+34*t,y=84+21*Math.sin(Math.PI*t);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.3" fill="${i%2?'#f08a12':'#ffb728'}"/>`}return`<g class="mo-mala">${s}<circle cx="50" cy="106.5" r="4.2" fill="#e23656"/><circle cx="50" cy="106.5" r="1.6" fill="#ff8aa0"/></g>`};
 const eyes=lash=>`<g class="mo-eyes"><g class="mo-blink"><ellipse cx="39" cy="62" rx="3.7" ry="4.5" fill="#2a1714"/><ellipse cx="61" cy="62" rx="3.7" ry="4.5" fill="#2a1714"/><circle cx="40.4" cy="60.3" r="1.35" fill="#fff"/><circle cx="62.4" cy="60.3" r="1.35" fill="#fff"/>${lash?'<path d="M35.2 59.6l-2.2-1.6M64.8 59.6l2.2-1.6" stroke="#2a1714" stroke-width="1.3" stroke-linecap="round"/>':''}</g></g>`;
@@ -59,21 +74,8 @@ ${mala()}
 ${eyes(1)}${cheeks}<path d="M46 71.5q4 4 8 0" fill="none" stroke="#9b2c3a" stroke-width="1.8" stroke-linecap="round"/></g></g></svg>`;
 
 const say={g:['पधारिए!','Do come!'],b:['आपका इंतज़ार है ♥','See you there ♥']};
-const pair=cls=>`<div class="mo-pair ${cls}"><button type="button" class="mo-m mo-groom" data-who="g" aria-label="${hi()?'दूल्हा — टैप करें':'Groom — tap to wave'}">${GROOM}</button><button type="button" class="mo-m mo-bride" data-who="b" aria-label="${hi()?'दुल्हन — टैप करें':'Bride — tap to wave'}">${BRIDE}</button></div>`;
+const pair=(cls,k)=>`<div class="mo-pair ${cls}"><button type="button" class="mo-m mo-groom" data-who="g" aria-label="${hi()?'दूल्हा — टैप करें':'Groom — tap to wave'}">${dress(GROOM,k)}</button><button type="button" class="mo-m mo-bride" data-who="b" aria-label="${hi()?'दुल्हन — टैप करें':'Bride — tap to wave'}">${dress(BRIDE,k)}</button></div>`;
 const petals=n=>{let s='';for(let i=0;i<n;i++){const r=(i*37%100)/100;s+=`<i class="${i%3?'mo-rose':'mo-mari'}" style="--x:${(i*71%96)+2}%;--t:${(9+r*7).toFixed(1)}s;--dl:-${(i*1.7%14).toFixed(1)}s;--s:${(.7+r*.6).toFixed(2)};--sw:${i%2?18:-22}px"></i>`}return`<div class="mo-petals" aria-hidden="true">${s}</div>`};
-
-/* parallax scene: sky (stars or clouds), palace/mandap silhouette, hills, marigold foreground */
-let stA='',stB='';for(let i=0;i<20;i++){const c=`<circle cx="${(i*53%380)+10}" cy="${(i*29%120)+6}" r="${i%4?0.9:1.6}"/>`;i%2?stB+=c:stA+=c}
-const cloud=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 20q2-12 15-10q5-10 17-6q10-6 18 3q12-1 12 10q0 6-8 6H6q-6 0-6-3z"/>`;
-let mari='';for(let i=0;i<29;i++){const x=8+i*28,y=36+5*Math.sin(i*1.3);mari+=`<circle cx="${x}" cy="${y.toFixed(1)}" r="5.2" fill="${i%2?'#f39a1c':'#ffbf2e'}"/><circle cx="${x}" cy="${y.toFixed(1)}" r="1.8" fill="#c2560d"/>`}
-const SCENE=`<div class="mo-stage" aria-hidden="true">
-<div class="mo-l mo-sky" data-z=".35"><svg class="mo-st" viewBox="0 0 400 140" preserveAspectRatio="xMidYMin slice">${stA}</svg><svg class="mo-st mo-tw" viewBox="0 0 400 140" preserveAspectRatio="xMidYMin slice">${stB}</svg><div class="mo-drift"><svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMin slice">${cloud(20,20,1.1)}${cloud(250,46,.8)}${cloud(140,86,.6)}</svg></div></div>
-<div class="mo-band">
-<div class="mo-l mo-far" data-z=".22" data-x="5"><svg viewBox="0 0 800 120" preserveAspectRatio="xMidYMax slice"><g transform="translate(200 0)"><path d="M118 120V78h10v-8q8-14 18-16q10 2 18 16v8h14V64q4-9 10-12V40l2-6 2 6v12q6 3 10 12v14h14v-8q8-14 18-16q10 2 18 16v8h10v42z M60 120v-22q6-10 12-12q6 2 12 12v22zM316 120v-22q6-10 12-12q6 2 12 12v22z"/><path d="M178 64q11-28 22-30q11 2 22 30z"/></g><path d="M40 120v-16q7-9 14-10q7 1 14 10v16zM732 120v-16q7-9 14-10q7 1 14 10v16z"/></svg></div>
-<div class="mo-l mo-mid" data-z=".12" data-x="9"><svg viewBox="0 0 800 120" preserveAspectRatio="xMidYMax slice"><path d="M0 72q100-40 210-14t200-4q100-26 200 2t190 4v60H0z"/></svg></div>
-<div class="mo-l mo-near" data-z="0" data-x="14"><svg viewBox="0 0 800 70" preserveAspectRatio="xMidYMax slice"><path d="M-10 40q120-26 260-10t280-6q140-14 280 4v42H-10z"/><g>${mari}</g></svg></div>
-</div>
-</div>`;
 
 /* ---------- state ---------- */
 let raf=0,ptX=null,ptY=null,ptAt=0,tilt=null;const live=new Set();
@@ -103,8 +105,8 @@ function tap(m){if(off()||RM)return;m.classList.remove('hop');void m.offsetWidth
 function rollDate(el){if(el.dataset.mo)return;el.dataset.mo='1';const txt=el.textContent;let k=0;el.innerHTML=`<span class="mo-sr">${txt}</span><span aria-hidden="true">${[...txt].map(c=>/\d/.test(c)?`<i class="mo-dig" style="--k:${k++}" data-d="${c}"><s>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</s></i>`:c.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('')}</span>`;
  const go=()=>qa('.mo-dig',el).forEach(d=>d.style.setProperty('--n',d.dataset.d));if(RM)return go();setTimeout(go,el.closest('.g-live')&&q('.entrance-gates',D)?2100:600)}
 
-function mount(host,cls,withScene){if(host.querySelector('.mo-pair'))return;let html=petals(withScene?12:8)+pair(cls);if(withScene){html=SCENE+html.replace('mo-pair','mo-pair mo-in-hero');}
- host.insertAdjacentHTML('beforeend',html);if(withScene){const st=q('.mo-stage',host),cue=D.createElement('button');cue.type='button';cue.className='mo-cue';cue.innerHTML=`<span>${hi()?'नीचे देखें':'Scroll to see the story'}</span><b aria-hidden="true">⌄</b>`;cue.onclick=()=>{const n=host.closest('.g-hero').nextElementSibling;if(n)n.scrollIntoView({behavior:RM?'auto':'smooth'})};host.appendChild(cue)}
+function mount(host,cls,withScene){if(host.querySelector('.mo-pair'))return;const k=themeOf(host);themeDefs(k);let html=petals(withScene?12:8)+pair(withScene?'mo-in-hero':cls,k);
+ host.insertAdjacentHTML('beforeend',html);if(withScene){qa('.cover-art',host).forEach(c=>{c.classList.add('mo-l');c.dataset.z='.22';c.dataset.x='10'});const cue=D.createElement('button');cue.type='button';cue.className='mo-cue';cue.innerHTML=`<span>${hi()?'नीचे देखें':'Scroll to see the story'}</span><b aria-hidden="true">⌄</b>`;cue.onclick=()=>{const n=host.closest('.g-hero').nextElementSibling;if(n)n.scrollIntoView({behavior:RM?'auto':'smooth'})};host.appendChild(cue)}
  qa('.mo-m',host).forEach(m=>m.addEventListener('click',()=>tap(m)))}
 
 function moInit(){if(!q('.mo-defs'))B.insertAdjacentHTML('afterbegin',DEFS);
